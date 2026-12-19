@@ -9,7 +9,7 @@ import { evaluateTriage } from '../lib/triage.mjs';
 import { PLAYBOOK_RULES, routeTask } from '../lib/route.mjs';
 import { initState, readState, updateStep, addNote, pauseState, resetState, formatCompactState } from '../lib/state.mjs';
 import { filterVerifyOutput, runVerify } from '../lib/verify.mjs';
-import { analyzeDiffText } from '../lib/deslop.mjs';
+import { analyzeDiffText, applySafeFixes, findUnusedImportsInLine } from '../lib/deslop.mjs';
 import { analyzeProse } from '../lib/unslop.mjs';
 import { buildRepoMap } from '../lib/repo-map.mjs';
 import { auditSkillsDir } from '../lib/audit-skills.mjs';
@@ -116,6 +116,49 @@ test('deslop detects mechanical slop in added diff lines only', () => {
   assert.ok(rules.includes('unresolved-marker'));
   assert.ok(rules.includes('narrating-comment'));
   assert.equal(res.findings.length, 4);
+});
+
+test('deslop catches cheat codes, unused imports, high comment ratio, and safe auto-fixes', () => {
+  const tsDiff = [
+    '+++ b/src/service.ts',
+    '@@ -1,0 +1,4 @@',
+    '+const x = data as any;',
+    '+// eslint-disable-next-line no-console',
+    '+try { run(); } catch (e) {}',
+    '+const ok = 1;',
+  ].join('\n');
+
+  const tsRes = analyzeDiffText(tsDiff);
+  const tsRules = tsRes.findings.map((f) => f.rule);
+  assert.ok(tsRules.includes('type-evasion'));
+  assert.ok(tsRules.includes('lint-suppression'));
+  assert.ok(tsRules.includes('empty-catch'));
+
+  const unused = findUnusedImportsInLine(
+    "import { usedFn, unusedFn as aliasUnused } from './mod.js';",
+    "import { usedFn, unusedFn as aliasUnused } from './mod.js';\nusedFn();\n"
+  );
+  assert.deepEqual(unused, ['aliasUnused']);
+
+  const commentHeavyDiff = [
+    '+++ b/src/noisy.js',
+    '@@ -1,0 +1,20 @@',
+    ...Array.from({ length: 8 }, (_, i) => `+// explanation line ${i}`),
+    ...Array.from({ length: 12 }, (_, i) => `+const v${i} = ${i};`),
+  ].join('\n');
+  const ratioRes = analyzeDiffText(commentHeavyDiff);
+  assert.ok(ratioRes.findings.some((f) => f.rule === 'high-comment-ratio'));
+
+  const dir = mkdtempSync(join(tmpdir(), 'kstack-deslop-fix-'));
+  try {
+    const file = join(dir, 'dirty.js');
+    writeFileSync(file, 'const a = 1;   \n  debugger;\nconst b = 2;\n');
+    const fixed = applySafeFixes(['dirty.js'], dir);
+    assert.equal(fixed.length, 1);
+    assert.equal(fixed[0].changes, 2);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('unslop flags AI buzzwords, filler, sycophancy, and ignores code fences', () => {
