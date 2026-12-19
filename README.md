@@ -1,73 +1,305 @@
+<p align="center">
+  <img src="docs/assets/kstack-banner.jpg" alt="kstack — Deterministic-first workflows for AI coding agents" width="100%" />
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Node.js-%3E%3D20-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js >= 20" />
+  <img src="https://img.shields.io/badge/Dependencies-0-14b8a6?style=flat-square" alt="Zero Dependencies" />
+  <img src="https://img.shields.io/badge/CLI_Engines-17-f59e0b?style=flat-square" alt="17 CLI Engines" />
+  <img src="https://img.shields.io/badge/Playbooks-25%2F25-6366f1?style=flat-square" alt="25 Playbooks" />
+  <img src="https://img.shields.io/badge/Token_Savings-92.8%25-10b981?style=flat-square" alt="92.8% Token Savings" />
+  <img src="https://img.shields.io/badge/License-MIT-94a3b8?style=flat-square" alt="MIT License" />
+</p>
+
 # kstack
 
-Deterministic-first, token-optimized engineering workflows for AI coding agents. Evolved from [poteto's `pstack`](https://github.com/cursor/plugins/tree/main/plugins/pstack) and [`mdsmithaustin/pstack`](https://github.com/mdsmithaustin/pstack) with full parity across all 25 playbooks, 24 principles, and 45 skills.
+**Deterministic-first, token-thrifty engineering workflows for AI coding agents.**
 
-Works across **Antigravity, Claude Code, Codex, and Cursor** via the standard `SKILL.md` format + a zero-dependency Node.js CLI (`kstack`).
+`kstack` is an evolved, script-backed sibling of [Lauren Tan's (`@poteto`) `pstack`](https://github.com/cursor/plugins/tree/main/plugins/pstack) and [`mdsmithaustin/pstack`](https://github.com/mdsmithaustin/pstack). It keeps 100% of the engineering rigor (all **25 playbooks**, **24 principles**, and **45 skills**), works across **Antigravity, Claude Code, Codex, and Cursor**, and replaces prompt-based willpower with **17 fast, zero-dependency Node.js CLI engines**.
+
+> **The short version:** Stop paying an LLM 168,000 tokens of Markdown to *hope* it remembers to run tests, check its own diff, and stay on track. Let deterministic scripts handle the mechanics, and save your model's brainpower for architecture, debugging, and judgment.
+
+---
 
 ## Why `kstack`?
 
-1. **17 deterministic CLI engines replace LLM willpower:** Routing, state tracking, pause/resume, diff slop linting, prose linting, test output filtering, blast-radius scanning, worktree pruning, PR status snapshots, benchmarking, spec coverage checks, autopilot queues, trigger evals, and skill CI run locally in milliseconds.
-2. **Complexity Triage Gate (`Tier 0 / 1 / 2`):** Trivial 1-file fixes skip playbook ceremony completely; complex or high-risk tasks get full `kstack-mode` rigor.
-3. **Phase-gated principles & terse skills:** All 24 principles load only for the active phase (Intake, Design, Build, Verify, Ship) instead of paying for all rules on every turn.
-4. **Strict subagent contracts & model tiering:** Subagents return bounded summaries (`<=200` tokens) and route mechanical work to faster models.
+Left unsupervised, coding agents have a talent for producing "slop": leaving `console.log("HERE 2")` in production, tossing `as any` at TypeScript errors, dumping 800 lines of passing test output into your context window, and running a 9-step ceremony just to fix a typo in a README.
 
-## Requirements
+`kstack` fixes that with four ideas:
 
-- Node.js `>= 20` (zero external npm dependencies)
-- `git` (and `gh` for `kstack pr-status`)
+1. **Scripts over willpower:** Routing, state checkpoints, test output filtering, diff slop linting, prose linting, blast-radius scanning, benchmarking, worktree cleanup, and PR status checks all run locally in milliseconds.
+2. **Complexity Triage Gate (`Tier 0 / 1 / 2`):** A 1-line typo fix skips the playbook ceremony completely. A risky auth refactor gets the full engineering treatment.
+3. **Phase-gated principles:** All 24 engineering principles are preserved, but only the ones for your *active phase* (Intake, Design, Build, Verify, Ship) load into context.
+4. **Tiny footprint, huge savings:** Full parity with upstream `pstack` in **92.8% fewer tokens**.
+
+| Metric | Upstream `pstack` | `kstack` | Delta |
+| :--- | ---: | ---: | ---: |
+| **Playbooks** | 25 | **25** | 100% parity |
+| **Principles** | 24 | **24** (phase-gated) | 100% parity |
+| **Deterministic CLI engines** | Python CI helpers | **17 Node.js engines** | Zero deps |
+| **Total skill/playbook footprint** | ~168,623 tokens | **~12,127 tokens** | **-92.8% (~156k saved)** |
+
+---
+
+## How It Works
+
+### 1. From Prompt to Action (The Triage & Routing Flow)
+
+```mermaid
+flowchart LR
+    U["Your Goal<br/>/kstack-mode ..."] --> R["kstack route --init<br/>(Deterministic Router)"]
+    R --> T{"Complexity Triage"}
+
+    T -->|"Tier 0: Trivial<br/>(typo, 1-file tweak)"| F["Fast Path<br/>Edit directly"]
+    F --> V0["kstack verify"]
+
+    T -->|"Tier 1: Standard<br/>(bug fix, small feature)"| P1["Load 1 Playbook<br/>Track in .kstack/state.json"]
+    P1 --> V1["kstack verify + deslop"]
+
+    T -->|"Tier 2: Complex<br/>(auth, perf, >=5 files)"| P2["kstack repo-map +<br/>Intake & Architect"]
+    P2 --> S["Subagents<br/>(<=200 token contract)"]
+    S --> V2["verify + deslop +<br/>blast-radius + unslop"]
+
+    V0 --> D["Ship with Proof"]
+    V1 --> D
+    V2 --> D
+```
+
+### 2. The Deterministic Quality Gate (Before Anything Ships)
+
+```mermaid
+flowchart TD
+    A["Code Changes Ready"] --> B["kstack blast-radius<br/>Find callers & impacted tests"]
+    B --> C["kstack deslop --fix --with-linter<br/>Auto-fix whitespace/debugger + flag cheat codes"]
+    C -->|"Issues found"| C1["Fix flagged lines only"] --> C
+    C -->|"CLEAN (exit 0)"| D["kstack verify -- npm test<br/>Strip passing noise, gate on exit code"]
+    D -->|"FAIL (exit != 0)"| D1["Inspect failure lines<br/>(2 fails -> attack-the-premise)"] --> D
+    D -->|"PASS (exit 0)"| E["kstack unslop PR.md<br/>Cut buzzwords & filler"]
+    E --> F["Ready to Commit / Open PR"]
+```
+
+---
 
 ## Quick Start
 
+Requires **Node.js `>= 20`** and **`git`** (plus `gh` if you use `kstack pr-status`). Zero `npm install` needed.
+
 ```bash
-# Link the CLI globally from your local clone
+# 1. Clone and link the CLI globally
+git clone https://github.com/khanos/kstack.git
+cd kstack
 npm link
 
-# Check detected agent harness skill directories
+# 2. Check which agent harnesses are detected on your machine
 kstack setup status
 
-# Symlink all kstack skills into Antigravity, Claude Code, Codex, and Cursor
+# 3. Preview skill symlinks (dry-run), then install
+kstack setup install --target all
 kstack setup install --target all --apply
+
+# 4. Run the built-in self-check (frontmatter, links, token budgets, 26 trigger evals, 18 tests)
+npm run ci
 ```
 
-Then invoke `/kstack-mode <your goal>` in any supported agent.
+Now open **Antigravity, Claude Code, Codex, or Cursor** and type:
 
-## CLI Reference (17 Deterministic Engines)
+```text
+/kstack-mode <what you want to build, fix, or investigate>
+```
 
-| Command | Purpose |
-| :--- | :--- |
-| `kstack triage "<goal>" [--files N] [--tier 0\|1\|2]` | Classify task into Tier 0 (fast path), Tier 1 (standard), or Tier 2 (full rigor). |
-| `kstack route "<goal>" [--playbook name] [--init]` | Match 1 of 25 playbooks, extract steps, and optionally initialize `.kstack/state.json`. |
-| `kstack state <show\|init\|step\|note\|pause\|reset>` | Persist, pause, and resume playbook progress in `.kstack/state.json` (~100 tokens). |
-| `kstack repo-map [--max-files 50] [--symbols]` | Compact structural snapshot (git state, stack, scripts, files, symbols) in ~300–500 tokens. |
-| `kstack verify [--max-lines 40] -- <cmd...>` | Run command, gate exit code, strip passing noise, save raw log to `.kstack/last-verify.log`. |
-| `kstack deslop [--staged] [--base HEAD] [--warn]` | Lint added diff lines for debug logs, commented-out code, TODOs, narrating comments, and conflicts. |
-| `kstack unslop <file\|--text "..."> [--warn]` | Lint prose/PR descriptions for AI buzzwords, hedging filler, sycophancy, and em-dash overuse. |
-| `kstack blast-radius [--base main] [--files a,b]` | Deterministically map callers, dependents, risk level, and impacted tests. |
-| `kstack bench [--runs 5] [--warmup 1] -- <cmd...>` | Repeatable benchmark runner with median, p95, min, max, stddev, and baseline comparison. |
-| `kstack spec-check <spec.md\|rows.tsv> [--tests dir]` | Verify spec requirement coverage against test files and report `[GAP]` items. |
-| `kstack worktree <audit\|prune> [--base main] [--apply]` | Classify worktrees (`safe-to-prune`, `dirty-keep`, `unmerged-active`) and safely prune. |
-| `kstack pr-status [pr-number]` | Compact ~150-token PR mergeability, failing checks, and review status snapshot via `gh`. |
-| `kstack queue <show\|add\|update\|next\|reset>` | Persistent `.kstack/queue.json` state machine for `autopilot-full` and `autopilot-stack`. |
-| `kstack eval [cases.json]` | Run deterministic trigger/routing evaluation across all 25 playbooks. |
-| `kstack audit-skills [--compare <upstream-dir>]` | Validate `SKILL.md` frontmatter and measure token footprint vs upstream `pstack`. |
-| `kstack skill-ci [--max-tokens 700]` | Full CI check: frontmatter, token budgets, internal markdown links, and trigger evals. |
-| `kstack setup <status\|install> [--target all] [--apply]` | Inspect and symlink skills across Antigravity, Claude Code, Codex, and Cursor. |
+---
 
-All commands support `--json` for structured machine output.
+## Real-World Use Cases & Examples
 
-## Coverage
-
-- **25/25 Playbooks** in `skills/kstack-mode/playbooks/`: `alignment`, `authoring-a-skill`, `autonomous-run`, `autopilot-full`, `autopilot-stack`, `babysit`, `bug-fix`, `code-review`, `eval`, `feature`, `hillclimb`, `investigation`, `multi-phase-plan`, `opening-a-pr`, `pause-safely`, `perf-issue`, `prototype`, `refactoring`, `research`, `runtime-forensics`, `session-pickup`, `shipping`, `trace-forensics`, `visual-parity`, `worktree-cleanup`.
-- **24/24 Principles** phase-gated in `skills/kstack-mode/references/principles-by-phase.md`.
-- **45 Standalone & Core Skills** in `skills/`.
-
-## Testing & CI
+### Use Case 1: The 3-Line Typo Fix (Zero Ceremony)
+Don't summon an architecture committee to fix a spelling mistake.
 
 ```bash
-npm run ci
-npm run audit:tokens
+$ kstack route "Fix typo in README"
+Playbook: bug-fix (Tier 0 — Trivial (Fast Path))
+Fast path active: Tier 0 skips full playbook ceremony. Edit + run `kstack verify`.
 ```
 
-## License & Attribution
+The agent edits the file, runs one check, and gets out of your way.
 
-MIT License. See [LICENSE](LICENSE) and [CREDITS.md](CREDITS.md) for upstream attribution to Lauren Tan (`@poteto`).
+---
+
+### Use Case 2: Hunting a Sneaky Bug Without Guessing
+You tell your agent: `"/kstack-mode Users get randomly logged out after 10 minutes"`
+
+1. **Route & lock state:**
+   ```bash
+   $ kstack route --init "Users get randomly logged out after 10 minutes"
+   Playbook: bug-fix (Tier 1 — Standard)
+   Steps:
+     1. [ ] Reproduced — Trigger the defect on demand on the real surface...
+     2. [ ] Root-caused — Confirm one mechanism with runtime evidence...
+     3. [ ] Repaired — Apply the minimal fix at the root cause...
+     4. [ ] Proven — Re-run the exact failing repro and existing tests...
+     5. [ ] Cleaned — Run `kstack deslop` on the diff...
+     6. [ ] Landed — Commit failing test + fix in verifiable units...
+   State initialized at .kstack/state.json
+   ```
+2. **Run tests without flooding context:**
+   ```bash
+   $ kstack verify -- npm test
+   [kstack verify] PASS (exit 0) | 512ms | cmd: npm test
+   [tokens] raw~1840 -> filtered~47 (saved ~1793 tokens; full log: .kstack/last-verify.log)
+   ---
+   ℹ tests 18 | pass 18 | fail 0
+   ```
+   If the agent tries two fixes based on the same wrong guess, `attack-the-premise` forces it to stop patching and test its assumption directly.
+
+---
+
+### Use Case 3: Busting AI Slop Before Code Review
+Before opening a PR, let deterministic scripts catch the shortcuts LLMs love to sneak in:
+
+```bash
+# 1. See what outside your diff might break
+$ kstack blast-radius --base main
+[kstack blast-radius] risk=MEDIUM | changed=1 | dependents=4 | tests=2
+  lib/triage.mjs -> 4 caller(s): bin/kstack.mjs, lib/eval.mjs, lib/route.mjs, test/kstack.test.mjs
+  tests to run: test/kstack.test.mjs
+
+# 2. Auto-fix trailing whitespace/debugger, then flag type/lint evasions, empty catches, unused imports, & comment bloat
+$ kstack deslop --base main --fix --with-linter
+[kstack deslop] Found 3 issue(s) across 1 file(s):
+  src/auth.ts:14 [type-evasion] TypeScript safety evasion (any / @ts-ignore / @ts-nocheck)
+    > const payload = token as any;
+  src/auth.ts:29 [empty-catch] Empty catch block silently swallows errors
+    > } catch (e) {}
+  src/auth.ts:3 [unused-import] Unused added import(s): formatDate
+    > import { verifyToken, formatDate } from './utils.ts';
+
+# 3. Clean up your PR description so it sounds like a human wrote it
+$ kstack unslop PR.md
+[kstack unslop] CLEAN.
+```
+
+---
+
+### Use Case 4: Closing Your Laptop at 6 PM and Resuming Tomorrow in ~100 Tokens
+No more scrolling through 400 messages trying to remember what the agent was doing yesterday.
+
+```bash
+# End of day
+$ kstack state pause --reason "Waiting on staging API key" --next "Run integration test on step 4"
+
+# Next morning (costs ~100 tokens to restore full working context)
+$ kstack state show
+kstack | playbook=bug-fix | tier=2 | start=3cefb7a (fix/token-refresh)
+goal: Fix concurrent token refresh logout
+steps:
+  1. [x] Reproduced [repro failed with 401]
+  2. [x] Root-caused [double refresh invalidates first token]
+  3. [x] Repaired [added single-flight lock]
+  4. [>] Proven
+paused: Waiting on staging API key @ 3cefb7a (dirty=0) | next: Run integration test on step 4
+```
+
+---
+
+### Use Case 5: Running a Multi-PR Stack & Cleaning Up Worktrees
+Managing parallel feature branches or overnight autopilot queues:
+
+```bash
+# Track a stack of PRs
+$ kstack queue add "PR 1: Add rate limiter core" --playbook feature --mode stack
+$ kstack queue add "PR 2: Wire HTTP middleware" --playbook feature --mode stack
+$ kstack queue show
+
+# Check CI & review threads in ~150 tokens
+$ kstack pr-status
+
+# Reclaim disk space safely after merging
+$ kstack worktree audit
+$ kstack worktree prune --apply
+```
+
+---
+
+## CLI Reference (All 17 Engines)
+
+Every command supports `--json` for structured machine output.
+
+### Core Workflow
+| Command | What It Does |
+| :--- | :--- |
+| `kstack triage "<goal>" [--files N] [--tier 0\|1\|2]` | Classifies a task into Tier 0 (fast path), Tier 1 (standard), or Tier 2 (full rigor). |
+| `kstack route "<goal>" [--playbook name] [--init]` | Matches 1 of 25 playbooks, parses steps, and optionally writes `.kstack/state.json`. |
+| `kstack state <show\|init\|step\|note\|pause\|reset>` | Manages playbook progress, decisions, and pause cards in `.kstack/state.json`. |
+| `kstack repo-map [--max-files 50] [--symbols]` | Prints a ~300–500 token structural snapshot (git state, stack, scripts, files, exported symbols). |
+
+### Verification & Quality Gates
+| Command | What It Does |
+| :--- | :--- |
+| `kstack verify [--max-lines 40] -- <cmd...>` | Runs a command, enforces exit code, strips passing noise, saves raw log to `.kstack/last-verify.log`. |
+| `kstack deslop [--staged\|--base main] [--fix] [--with-linter]` | Lints added diff lines for debug logs, type/lint evasions, empty catches, unused imports, TODOs, and comment bloat. |
+| `kstack unslop <file\|--text "..."> [--warn]` | Lints prose for AI buzzwords, hedging filler, sycophancy, and em-dash overuse. |
+| `kstack blast-radius [--base main] [--files a,b]` | Maps direct callers, dependents, risk level, and impacted tests. |
+| `kstack bench [--runs 5] [--warmup 1] [--save\|--compare] -- <cmd...>` | Runs repeatable benchmarks with min, median, p95, max, stddev, and baseline deltas. |
+| `kstack spec-check <spec.md\|rows.tsv> [--tests dir]` | Checks spec requirement coverage against test files and flags `[GAP]` items. |
+
+### Git, PRs & Autonomy
+| Command | What It Does |
+| :--- | :--- |
+| `kstack worktree <audit\|prune> [--base main] [--apply]` | Classifies git worktrees (`safe-to-prune`, `dirty-keep`, `unmerged-active`) and safely prunes merged ones. |
+| `kstack pr-status [pr-number]` | Compact ~150-token PR mergeability, failing checks, and review status via `gh`. |
+| `kstack queue <show\|add\|update\|next\|reset>` | Persistent `.kstack/queue.json` state machine for `autopilot-full` and `autopilot-stack`. |
+
+### Skills, Evals & Setup
+| Command | What It Does |
+| :--- | :--- |
+| `kstack eval [cases.json]` | Runs deterministic routing & triage trigger evaluations (26 built-in cases covering all 25 playbooks). |
+| `kstack audit-skills [--compare <upstream-dir>]` | Validates `SKILL.md` frontmatter and measures token counts vs upstream `pstack`. |
+| `kstack skill-ci [--max-tokens 700]` | Full CI check: frontmatter, token budgets, internal markdown links, and trigger evals. |
+| `kstack setup <status\|install> [--target all] [--apply]` | Inspects and symlinks skills into Antigravity, Claude Code, Codex, and Cursor. |
+
+---
+
+## Playbooks, Principles & Skills
+
+<details>
+<summary><strong>25 Playbooks</strong> (in <code>skills/kstack-mode/playbooks/</code>)</summary>
+
+`alignment` · `authoring-a-skill` · `autonomous-run` · `autopilot-full` · `autopilot-stack` · `babysit` · `bug-fix` · `code-review` · `eval` · `feature` · `hillclimb` · `investigation` · `multi-phase-plan` · `opening-a-pr` · `pause-safely` · `perf-issue` · `prototype` · `refactoring` · `research` · `runtime-forensics` · `session-pickup` · `shipping` · `trace-forensics` · `visual-parity` · `worktree-cleanup`
+
+</details>
+
+<details>
+<summary><strong>24 Phase-Gated Principles</strong> (in <code>skills/kstack-mode/references/principles-by-phase.md</code>)</summary>
+
+- **Intake:** Attack the premise · Experience first · Foundational thinking · Redesign from first principles · Never block on the human
+- **Design:** Model the domain · Boundary discipline · Type-system discipline · Laziness protocol · Subtract before you add · Minimize reader load · Exhaust the design space · Separate before serializing shared state · Make operations idempotent · Outcome-oriented execution
+- **Build:** Sequence verifiable units · Migrate callers then delete legacy APIs · Build the lever · Guard the context window
+- **Verify:** Prove it works · Fix root causes · Test behavior not implementation · Explain the number
+- **Ship & Meta:** Encode lessons in structure
+
+</details>
+
+<details>
+<summary><strong>45 Skills</strong> (in <code>skills/</code>)</summary>
+
+`anyharness` · `architect` · `arena` · `attack-the-premise` · `automate-me` · `benchmark-checklist` · `blast-radius` · `bro` · `correct` · `create-formal-verification-skill` · `create-verification-skill` · `deslop` · `documentation-impact` · `figure-it-out` · `how` · `in-your-own-words` · `interrogate` · `ketchup` · `ketchup-video` · `kstack-help` · `kstack-mode` · `kstack-tdd` · `kstack-teach` · `maintain-formal-verification-skill` · `maintain-verification-skill` · `no-comments` · `no-prose` · `pr-recap` · `prove-it-works` · `recall` · `reflect` · `reframe` · `runtime-probes` · `setup-kstack` · `sharpen` · `show-me-your-work` · `spec-probes` · `statechart` · `swarm` · `technical-writing` · `typescript-best-practices` · `unslop` · `verify-commands` · `why` · `workshop`
+
+</details>
+
+---
+
+## Deterministic Git Hooks
+
+Want `kstack` to guard your commits automatically even when you aren't in `/kstack-mode`? Copy the bundled pre-commit hook:
+
+```bash
+cp hooks/pre-commit-verify.sh .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
+```
+
+See [hooks/README.md](hooks/README.md) for wiring `kstack` into Claude Code and Cursor lifecycle hooks too.
+
+---
+
+## License & Credits
+
+MIT License. Built with huge appreciation for **Lauren Tan (`@poteto`)**'s original `pstack` philosophy and playbooks. See [LICENSE](LICENSE) and [CREDITS.md](CREDITS.md) for full attribution.
