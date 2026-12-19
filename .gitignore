@@ -1,0 +1,5 @@
+node_modules/
+.kstack/
+.audit/
+.DS_Store
+*.log

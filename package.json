@@ -1,0 +1,28 @@
+{
+  "name": "kstack",
+  "version": "0.1.0",
+  "description": "Token-optimized, deterministic-first agent engineering workflows inspired by poteto's pstack. Multi-harness (Antigravity, Claude Code, Codex, Cursor) via SKILL.md + zero-dep Node CLI.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "kstack": "./bin/kstack.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "audit:tokens": "node ./bin/kstack.mjs audit-skills"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "ai-agents",
+    "skills",
+    "pstack",
+    "kstack",
+    "playbooks",
+    "claude-code",
+    "cursor",
+    "codex",
+    "antigravity"
+  ]
+}
