@@ -8,63 +8,80 @@ import { runDeslopCli } from '../lib/deslop.mjs';
 import { runUnslopCli } from '../lib/unslop.mjs';
 import { runRepoMapCli } from '../lib/repo-map.mjs';
 import { runAuditSkillsCli } from '../lib/audit-skills.mjs';
+import { runWorktreeCli } from '../lib/worktree.mjs';
+import { runBlastRadiusCli } from '../lib/blast-radius.mjs';
+import { runPrStatusCli } from '../lib/pr-status.mjs';
+import { runBenchCli } from '../lib/bench.mjs';
+import { runSpecCheckCli } from '../lib/spec-check.mjs';
+import { runQueueCli } from '../lib/queue.mjs';
+import { runEvalCli } from '../lib/eval.mjs';
+import { runSetupCli } from '../lib/setup.mjs';
+import { runSkillCiCli } from '../lib/skill-ci.mjs';
 
 const HELP = `kstack — Deterministic-first, token-optimized agent workflows
 
 Usage:
   kstack <command> [options]
 
-Commands:
-  triage "<goal>" [--files N] [--tier 0|1|2]     Classify task into Tier 0/1/2 fast path
-  route  "<goal>" [--playbook name] [--init]     Match task to 1 playbook + intake principles
-  state  <show|init|step|note|reset>             Manage .kstack/state.json playbook checklist
-  verify [--max-lines 40] -- <cmd...>            Run command, gate exit code, filter passing noise
-  deslop [--staged] [--base HEAD] [--warn]       Deterministic diff slop linter (added lines only)
-  unslop <file|--text "..."> [--warn]            Deterministic prose linter (buzzwords/filler/dashes)
-  repo-map [--max-files 50] [--symbols]          Compact ~500-token structural repo snapshot
-  audit-skills [--compare <upstream-dir>]        Validate SKILL.md files and measure token footprint
-  help                                           Show this help
+Core Workflow:
+  triage       "<goal>" [--files N] [--tier 0|1|2]         Classify into Tier 0/1/2 fast path
+  route        "<goal>" [--playbook name] [--init]         Match 1 of 25 playbooks + intake principles
+  state        <show|init|step|note|pause|reset>           Manage .kstack/state.json checklist & pause card
+  repo-map     [--max-files 50] [--symbols]                Compact ~300-500 token structural repo snapshot
+
+Verification & Quality Gates:
+  verify       [--max-lines 40] -- <cmd...>                Run command, gate exit code, strip passing noise
+  deslop       [--staged] [--base HEAD] [--warn]           Deterministic diff slop linter (added lines only)
+  unslop       <file|--text "..."> [--warn]                Deterministic prose linter (buzzwords/filler/dashes)
+  blast-radius [--base main] [--files a,b]                 Map callers, dependents, and impacted tests
+  bench        [--runs 5] [--warmup 1] -- <cmd...>         Repeatable benchmark stats (median/p95/stddev)
+  spec-check   <spec.md|rows.tsv> [--tests dir]            Check spec requirement coverage vs tests
+
+Git, PRs & Autonomy:
+  worktree     <audit|prune> [--base main] [--apply]       Audit and safely prune merged/stale git worktrees
+  pr-status    [pr-number]                                 Compact PR/CI/review-thread snapshot via gh
+  queue        <show|add|update|next|reset>                Manage .kstack/queue.json for autopilot stacks
+
+Skills, Evals & Setup:
+  eval         [cases.json]                                Run deterministic routing & triage trigger evals
+  audit-skills [--compare <upstream-dir>]                  Measure skill token footprint vs upstream
+  skill-ci     [--max-tokens 700]                          Validate frontmatter, links, budgets, and triggers
+  setup        <status|install> [--target all] [--apply]   Install skills across Antigravity/Claude/Codex/Cursor
+  help                                                     Show this help
 `;
 
 const [cmd, ...rest] = process.argv.slice(2);
 
-let code = 0;
-switch (cmd) {
-  case 'triage':
-    code = runTriageCli(rest);
-    break;
-  case 'route':
-    code = runRouteCli(rest);
-    break;
-  case 'state':
-    code = runStateCli(rest);
-    break;
-  case 'verify':
-    code = runVerifyCli(rest);
-    break;
-  case 'deslop':
-    code = runDeslopCli(rest);
-    break;
-  case 'unslop':
-    code = runUnslopCli(rest);
-    break;
-  case 'repo-map':
-    code = runRepoMapCli(rest);
-    break;
-  case 'audit-skills':
-    code = runAuditSkillsCli(rest);
-    break;
-  case 'help':
-  case '--help':
-  case '-h':
-  case undefined:
-    console.log(HELP);
-    code = 0;
-    break;
-  default:
-    console.error(`Unknown command: ${cmd}\n`);
-    console.log(HELP);
-    code = 2;
+const HANDLERS = {
+  triage: runTriageCli,
+  route: runRouteCli,
+  state: runStateCli,
+  verify: runVerifyCli,
+  deslop: runDeslopCli,
+  unslop: runUnslopCli,
+  'repo-map': runRepoMapCli,
+  'audit-skills': runAuditSkillsCli,
+  worktree: runWorktreeCli,
+  'blast-radius': runBlastRadiusCli,
+  'pr-status': runPrStatusCli,
+  bench: runBenchCli,
+  'spec-check': runSpecCheckCli,
+  queue: runQueueCli,
+  eval: runEvalCli,
+  setup: runSetupCli,
+  'skill-ci': runSkillCiCli,
+};
+
+if (!cmd || cmd === 'help' || cmd === '--help' || cmd === '-h') {
+  console.log(HELP);
+  process.exit(0);
 }
 
-process.exit(code);
+const handler = HANDLERS[cmd];
+if (!handler) {
+  console.error(`Unknown command: ${cmd}\n`);
+  console.log(HELP);
+  process.exit(2);
+}
+
+process.exit(handler(rest));

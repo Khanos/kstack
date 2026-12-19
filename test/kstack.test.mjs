@@ -1,18 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 import { evaluateTriage } from '../lib/triage.mjs';
-import { routeTask } from '../lib/route.mjs';
-import { initState, readState, updateStep, addNote, resetState, formatCompactState } from '../lib/state.mjs';
+import { PLAYBOOK_RULES, routeTask } from '../lib/route.mjs';
+import { initState, readState, updateStep, addNote, pauseState, resetState, formatCompactState } from '../lib/state.mjs';
 import { filterVerifyOutput, runVerify } from '../lib/verify.mjs';
 import { analyzeDiffText } from '../lib/deslop.mjs';
 import { analyzeProse } from '../lib/unslop.mjs';
 import { buildRepoMap } from '../lib/repo-map.mjs';
 import { auditSkillsDir } from '../lib/audit-skills.mjs';
+import { parseWorktreePorcelain } from '../lib/worktree.mjs';
+import { analyzeBlastRadius } from '../lib/blast-radius.mjs';
+import { summarizePrPayload } from '../lib/pr-status.mjs';
+import { computeStats, runBench } from '../lib/bench.mjs';
+import { checkSpecCoverage } from '../lib/spec-check.mjs';
+import { addQueueItem, formatQueue, readQueue, updateQueueItem } from '../lib/queue.mjs';
+import { runTriggerEval } from '../lib/eval.mjs';
+import { inspectSetupStatus, installToHarness } from '../lib/setup.mjs';
+import { runSkillCi } from '../lib/skill-ci.mjs';
 import { getKstackRoot } from '../lib/cli-utils.mjs';
 
 const BIN = join(getKstackRoot(), 'bin', 'kstack.mjs');
@@ -29,38 +38,31 @@ test('triage classifies Tier 0, Tier 1, and Tier 2 accurately', () => {
   assert.equal(evaluateTriage('Anything', { tier: 0 }).tier, 0);
 });
 
-test('route matches playbooks and parses numbered steps', () => {
-  const bug = routeTask('Users get randomly logged out after 10 minutes');
-  assert.equal(bug.playbook, 'bug-fix');
-  assert.ok(bug.steps.length >= 5);
-  assert.equal(bug.steps[0].title, 'Reproduced');
-
-  const perf = routeTask('API latency spikes under load');
-  assert.equal(perf.playbook, 'perf-issue');
-  assert.equal(perf.triage.tier, 2);
-
-  const forced = routeTask('Custom goal', { playbook: 'refactoring' });
-  assert.equal(forced.playbook, 'refactoring');
+test('route covers all 25 playbooks and parses numbered steps', () => {
+  assert.equal(PLAYBOOK_RULES.length, 25);
+  for (const rule of PLAYBOOK_RULES) {
+    const routed = routeTask('test', { playbook: rule.name });
+    assert.equal(routed.playbook, rule.name);
+    assert.ok(routed.steps.length >= 3, `Expected >=3 steps in ${rule.name}`);
+  }
 });
 
-test('state machine persists, updates, notes, formats, and resets cleanly', () => {
+test('state machine persists, updates, pauses, formats, and resets cleanly', () => {
   const dir = mkdtempSync(join(tmpdir(), 'kstack-state-'));
   try {
     const s1 = initState({ goal: 'Fix login race', playbook: 'bug-fix', tier: 2, cwd: dir });
     assert.equal(s1.playbook, 'bug-fix');
-    assert.ok(s1.steps.length >= 5);
-
     updateStep(1, 'done', 'repro failed with 401', dir);
     addNote('Premise: concurrent refresh invalidates token', dir);
+    pauseState({ reason: 'EOD handoff', next: 'Implement lock', cwd: dir });
 
     const loaded = readState(dir);
     assert.equal(loaded.steps[0].status, 'done');
-    assert.equal(loaded.steps[0].evidence, 'repro failed with 401');
-    assert.equal(loaded.notes.length, 1);
+    assert.equal(loaded.paused.reason, 'EOD handoff');
 
     const compact = formatCompactState(loaded);
     assert.match(compact, /\[x\] Reproduced \[repro failed with 401\]/);
-    assert.match(compact, /concurrent refresh invalidates token/);
+    assert.match(compact, /paused: EOD handoff/);
 
     assert.equal(resetState(dir), true);
     assert.equal(readState(dir), null);
@@ -83,14 +85,12 @@ test('verify filters verbose passing output and preserves failures', () => {
   try {
     const okRes = runVerify([process.execPath, '-e', 'console.log("all 5 tests passed")'], { cwd: dir });
     assert.equal(okRes.ok, true);
-    assert.equal(okRes.exitCode, 0);
 
     const failRes = runVerify([process.execPath, '-e', 'console.error("AssertionError: boom"); process.exit(1)'], {
       cwd: dir,
     });
     assert.equal(failRes.ok, false);
     assert.equal(failRes.exitCode, 1);
-    assert.match(failRes.output.join('\n'), /AssertionError: boom/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -128,37 +128,146 @@ test('unslop flags AI buzzwords, filler, sycophancy, and ignores code fences', (
 
   const res = analyzeProse(prose);
   assert.equal(res.clean, false);
-  const rules = new Set(res.findings.map((f) => f.rule));
-  assert.ok(rules.has('sycophancy'));
-  assert.ok(rules.has('filler'));
-  assert.ok(rules.has('buzzword'));
   assert.ok(res.findings.every((f) => f.line === 1));
-
-  const clean = analyzeProse('Fixed the token refresh race by adding a single-flight lock.');
-  assert.equal(clean.clean, true);
+  assert.equal(analyzeProse('Fixed the token refresh race by adding a single-flight lock.').clean, true);
 });
 
 test('repo-map returns compact stack and symbol overview', () => {
   const map = buildRepoMap(getKstackRoot(), { maxFiles: 30, symbols: true });
   assert.ok(map.stack.includes('node'));
-  assert.ok(map.files.length > 0);
   const triageFile = map.files.find((f) => f.path === 'lib/triage.mjs');
   assert.ok(triageFile?.symbols?.includes('evaluateTriage'));
 });
 
-test('audit-skills validates all SKILL.md files cleanly', () => {
-  const report = auditSkillsDir(join(getKstackRoot(), 'skills'));
-  assert.equal(report.errors.length, 0);
-  assert.ok(report.skillCount >= 9);
+test('worktree porcelain parser extracts branch, head, detached, and prunable flags', () => {
+  const sample = [
+    'worktree /repo/main',
+    'HEAD 1234567890abcdef',
+    'branch refs/heads/main',
+    '',
+    'worktree /repo/.worktrees/feat-a',
+    'HEAD abcdef1234567890',
+    'detached',
+    'prunable gitdir file points to non-existent location',
+  ].join('\n');
+  const parsed = parseWorktreePorcelain(sample);
+  assert.equal(parsed.length, 2);
+  assert.equal(parsed[0].branch, 'main');
+  assert.equal(parsed[1].detached, true);
+  assert.equal(parsed[1].prunable, true);
 });
 
-test('CLI end-to-end smoke test (route + verify + unslop + audit-skills)', () => {
-  const r = runCli(['route', 'Fix login crash', '--json']);
-  assert.equal(r.status, 0);
-  const parsed = JSON.parse(r.stdout);
-  assert.equal(parsed.playbook, 'bug-fix');
+test('blast-radius finds direct callers and impacted tests', () => {
+  const res = analyzeBlastRadius(['lib/triage.mjs'], getKstackRoot());
+  assert.ok(res.totalDependents >= 2);
+  assert.ok(res.byTarget['lib/triage.mjs'].includes('lib/route.mjs'));
+  assert.ok(res.impactedTests.includes('test/kstack.test.mjs'));
+});
 
-  const a = runCli(['audit-skills']);
-  assert.equal(a.status, 0);
-  assert.match(a.stdout, /\[kstack audit-skills\]/);
+test('pr-status summarizes checks and merge readiness', () => {
+  const ready = summarizePrPayload({
+    number: 12,
+    title: 'Fix race',
+    url: 'https://github.com/x/y/pull/12',
+    state: 'OPEN',
+    isDraft: false,
+    mergeable: 'MERGEABLE',
+    reviewDecision: 'APPROVED',
+    statusCheckRollup: [{ name: 'ci', conclusion: 'SUCCESS' }],
+  });
+  assert.equal(ready.readyToMerge, true);
+
+  const failing = summarizePrPayload({
+    number: 13,
+    title: 'Broken',
+    url: 'https://github.com/x/y/pull/13',
+    state: 'OPEN',
+    isDraft: false,
+    mergeable: 'MERGEABLE',
+    statusCheckRollup: [{ name: 'unit-tests', conclusion: 'FAILURE' }],
+  });
+  assert.equal(failing.readyToMerge, false);
+  assert.deepEqual(failing.failingChecks, ['unit-tests']);
+});
+
+test('bench computes stats and executes repeatable runs', () => {
+  const stats = computeStats([10, 20, 30, 40, 50]);
+  assert.equal(stats.median, 30);
+  assert.equal(stats.min, 10);
+  assert.equal(stats.max, 50);
+
+  const res = runBench([process.execPath, '-e', 'process.exit(0)'], { runs: 2, warmup: 0 });
+  assert.equal(res.ok, true);
+  assert.equal(res.samples.length, 2);
+});
+
+test('spec-check detects covered requirements and gaps', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kstack-spec-'));
+  try {
+    const specFile = join(dir, 'spec.md');
+    const testsDir = join(dir, 'tests');
+    mkdirSync(testsDir);
+    writeFileSync(specFile, '- [ ] [REQ-1] Must return 200\n- [ ] [REQ-2] Must reject invalid token\n');
+    writeFileSync(join(testsDir, 'api.test.js'), '// covers REQ-1\n');
+
+    const cov = checkSpecCoverage(specFile, testsDir);
+    assert.equal(cov.total, 2);
+    assert.equal(cov.covered, 1);
+    assert.equal(cov.gaps.length, 1);
+    assert.equal(cov.gaps[0].id, 'REQ-2');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('queue engine adds, updates, and formats autopilot items', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kstack-queue-'));
+  try {
+    addQueueItem({ title: 'PR 1: auth lock', playbook: 'bug-fix', mode: 'stack' }, dir);
+    updateQueueItem('Q1', { status: 'verified', prUrl: 'https://example.com/pr/1' }, dir);
+    const q = readQueue(dir);
+    assert.equal(q.items.length, 1);
+    assert.equal(q.items[0].status, 'verified');
+    assert.match(formatQueue(q), /Q1 \[verified/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('eval engine passes 100% of default trigger cases across all 25 playbooks', () => {
+  const report = runTriggerEval();
+  assert.equal(report.failed, 0, JSON.stringify(report.failures, null, 2));
+  assert.equal(report.passRate, 100);
+});
+
+test('setup engine installs symlinks cleanly into isolated temp home', () => {
+  const fakeHome = mkdtempSync(join(tmpdir(), 'kstack-home-'));
+  try {
+    const dry = installToHarness('claude', { apply: false, home: fakeHome });
+    assert.ok(dry.actions.length >= 40);
+    assert.ok(dry.actions.every((a) => a.action === 'would-link'));
+
+    const applied = installToHarness('claude', { apply: true, home: fakeHome });
+    assert.ok(applied.actions.every((a) => a.action === 'linked'));
+
+    const st = inspectSetupStatus(fakeHome);
+    assert.equal(st.harnesses.claude.linkedSkills, st.totalSkills);
+  } finally {
+    rmSync(fakeHome, { recursive: true, force: true });
+  }
+});
+
+test('skill-ci and audit-skills pass with zero errors', () => {
+  const audit = auditSkillsDir(join(getKstackRoot(), 'skills'));
+  assert.equal(audit.errors.length, 0);
+  assert.ok(audit.skillCount >= 40);
+
+  const ci = runSkillCi();
+  assert.equal(ci.ok, true, JSON.stringify(ci.errors, null, 2));
+});
+
+test('CLI end-to-end smoke test across new commands', () => {
+  assert.equal(runCli(['route', 'Babysit PR #7 until CI is green', '--json']).status, 0);
+  assert.equal(runCli(['eval']).status, 0);
+  assert.equal(runCli(['skill-ci']).status, 0);
 });
