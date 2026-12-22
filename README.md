@@ -223,6 +223,11 @@ $ kstack worktree prune --apply
 
 Every command supports `--json` for structured machine output.
 
+- Boolean flags default to false. Use `--apply`, `--apply=true` or `--apply=1` to enable one. Use `--apply=false` or `--apply=0` to disable it. A bare boolean leaves the next argument positional.
+- String and integer flags accept `--name value` or `--name=value`. Use the equals form for values beginning with a dash.
+- Unknown flags, duplicate flags and invalid values exit with code 2 before the command runs.
+- Put child commands after `--` in `verify` and `bench`. For example, `kstack verify -- npm test -- --watch=false` forwards every child argument unchanged.
+
 ### Core Workflow
 | Command | What It Does |
 | :--- | :--- |
@@ -234,29 +239,65 @@ Every command supports `--json` for structured machine output.
 ### Verification & Quality Gates
 | Command | What It Does |
 | :--- | :--- |
-| `kstack verify [--max-lines 40] -- <cmd...>` | Runs a command, enforces exit code, strips passing noise, saves raw log to `.kstack/last-verify.log`. |
-| `kstack deslop [--staged\|--base main] [--fix] [--with-linter]` | Lints added diff lines for debug logs, type/lint evasions, empty catches, unused imports, TODOs, and comment bloat. |
+| `kstack verify [--max-lines 40] [--timeout-ms N] -- <cmd...>` | Requires exit 0. Filters output and saves captured logs to `.kstack/last-verify.log`. Optional timeout kills the direct child and exits 124. Signals use 128 + signal number. `--json` includes `failureKind`, `reason`, `signal` and `errorCode`. |
+| `kstack deslop [--staged\|--base main] [--fix [--dry-run]] [--with-linter]` | Lints added diff lines for debug logs, type/lint evasions, empty catches, unused imports, TODOs, and comment bloat. |
 | `kstack unslop <file\|--text "..."> [--warn]` | Lints prose for AI buzzwords, hedging filler, sycophancy, and em-dash overuse. |
-| `kstack blast-radius [--base main] [--files a,b]` | Maps direct callers, dependents, risk level, and impacted tests. |
+| `kstack blast-radius [--base main] [--files a,b]` | Resolves literal relative JS/TS imports. Reports aliases and other language import hints separately as candidates. Use --max-files to change the 800-file scan limit. Partial scans report unknown risk unless already high. |
 | `kstack bench [--runs 5] [--warmup 1] [--save\|--compare] -- <cmd...>` | Runs repeatable benchmarks with min, median, p95, max, stddev, and baseline deltas. |
-| `kstack spec-check <spec.md\|rows.tsv> [--tests dir]` | Checks spec requirement coverage against test files and flags `[GAP]` items. |
+| `kstack spec-check <spec.md\|rows.tsv> [--tests dir] [--results report.tap]` | Reports declared completion, source references and passing evidence separately. |
+
+For `spec-check`, give each requirement a unique ID such as `[REQ-1]` and include it in the corresponding top-level test title. Capture fresh Node TAP output and check the test command exit code before relying on coverage.
+
+```bash
+node --test --test-reporter=tap test/*.test.mjs > results.tap &&
+  kstack spec-check spec.md --tests test --results results.tap
+```
+
+Only passing top-level TAP 13 results tagged with the exact bracketed ID count. All tagged results for that ID must pass. Nested tests, source mentions and checked boxes alone provide no passing evidence. Missing evidence leaves gaps (exit 1). Invalid reports or specs exit 2. Review the assertions and report freshness separately.
+
+Preview fixes with `kstack deslop --fix --dry-run`. The preview skips external linters and retains the lint exit code. Run `kstack deslop --fix` to trim trailing spaces or tabs and remove standalone JavaScript or TypeScript debugger lines on added lines only. By default this checks unstaged changes. With `--base main`, the diff includes changes since that base. Fixes write only to the working tree. Audit staged changes separately with `--staged`. Combining it with `--fix` exits 2.
+
+Use `--json` for `fixes` counts (proposed, applied, skipped, conflicts) and per-line `details`. If a line changed since analysis, review the conflict and rerun the command.
 
 ### Git, PRs & Autonomy
 | Command | What It Does |
 | :--- | :--- |
-| `kstack worktree <audit\|prune> [--base main] [--apply]` | Classifies git worktrees (`safe-to-prune`, `dirty-keep`, `unmerged-active`) and safely prunes merged ones. |
+| `kstack worktree <audit\|prune> [--base main] [--apply]` | Classifies git worktrees (`safe-to-prune`, `dirty-keep`, `unmerged-active`) and rechecks clean merged candidates before removal. Keeps current, locked, missing and unverifiable worktrees and those with ignored files. Removal failures exit 1. |
 | `kstack pr-status [pr-number]` | Compact ~150-token PR mergeability, failing checks, and review status via `gh`. |
 | `kstack queue <show\|add\|update\|next\|reset>` | Persistent `.kstack/queue.json` state machine for `autopilot-full` and `autopilot-stack`. |
 
 ### Skills, Evals & Setup
 | Command | What It Does |
 | :--- | :--- |
-| `kstack eval [cases.json]` | Runs deterministic routing & triage trigger evaluations (26 built-in cases covering all 25 playbooks). |
+| `kstack eval [cases.json\|--suite all]` | Runs deterministic routing & triage trigger evaluations (26 built-in cases covering all 25 playbooks). |
 | `kstack audit-skills [--compare <upstream-dir>]` | Validates `SKILL.md` frontmatter and measures token counts vs upstream `pstack`. |
 | `kstack skill-ci [--max-tokens 700]` | Full CI check: frontmatter, token budgets, internal markdown links, and trigger evals. |
 | `kstack setup <status\|install> [--target all] [--apply]` | Inspects and symlinks skills into Antigravity, Claude Code, Codex, and Cursor. |
 
 ---
+
+### Evaluation suites
+
+Run `kstack eval --suite all` for the expanded diagnostic suite or select a category with `--suite negation`. The available categories are `baseline`, `variations`, `competing-triggers`, `negation`, `tier-boundaries`, `ambiguity` and `formatting`. Each file in `evals/` also works as a custom suite. Choose one selector per run.
+
+Use `--json` for category scores and failures identified by suite and one-based case number. Overall accuracy weights individual cases. A mismatch exits 1. CI requires the original baseline and Tier 2 recall to stay at 100%, with at least 95% playbook, tier and combined accuracy. Unrecognized requests route to alignment for clarification.
+
+The initial 150 cases include 20 tier boundaries, with five extra risk examples pending confirmed historical regressions. Add a regression category when confirmed examples exist. Review new expectations independently before measuring them.
+
+Run `kstack eval` for the built-in suite or `kstack eval cases.json --json` for a custom suite. A supplied file must contain a nonempty JSON array. For example, save this as `cases.json`.
+
+```json
+[
+  { "prompt": "Fix typo in README", "expectedPlaybook": "bug-fix", "expectedTier": 0 },
+  { "prompt": "Review this PR before merging", "expectedPlaybook": "code-review" }
+]
+```
+
+Each case requires a nonblank prompt and a registered playbook name. Only `expectedTier` is optional and accepts the integers 0, 1 or 2. Unknown fields fail validation. Kstack validates the whole suite before routing.
+
+The report identifies the suite and file. Playbook accuracy counts every case. Tier accuracy counts only cases with an expected tier and returns a null rate if none are specified. Combined accuracy requires every specified expectation to match. Coverage counts distinct expected playbooks. Partial coverage is allowed.
+
+Exit 0 means every case passed. Exit 1 means at least one expectation failed. Exit 2 indicates an input or configuration error. A missing or invalid file never selects the built-in suite.
 
 ## Playbooks, Principles & Skills
 

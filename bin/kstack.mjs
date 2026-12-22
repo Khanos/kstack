@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { UsageError } from '../lib/cli-utils.mjs';
 import { runTriageCli } from '../lib/triage.mjs';
 import { runRouteCli } from '../lib/route.mjs';
 import { runStateCli } from '../lib/state.mjs';
@@ -30,12 +31,12 @@ Core Workflow:
   repo-map     [--max-files 50] [--symbols]                Compact ~300-500 token structural repo snapshot
 
 Verification & Quality Gates:
-  verify       [--max-lines 40] -- <cmd...>                Run command, gate exit code, strip passing noise
-  deslop       [--staged] [--base HEAD] [--fix] [--with-linter]  Deterministic diff slop linter & safe auto-fix
+  verify       [--max-lines 40] [--timeout-ms N] -- <cmd...>                Run command, gate exit code, strip passing noise
+  deslop       [--staged] [--base HEAD] [--fix [--dry-run]] [--with-linter]  Fix added lines only (staged is read-only)
   unslop       <file|--text "..."> [--warn]                Deterministic prose linter (buzzwords/filler/dashes)
   blast-radius [--base main] [--files a,b]                 Map callers, dependents, and impacted tests
   bench        [--runs 5] [--warmup 1] -- <cmd...>         Repeatable benchmark stats (median/p95/stddev)
-  spec-check   <spec.md|rows.tsv> [--tests dir]            Check spec requirement coverage vs tests
+  spec-check   <spec.md|rows.tsv> [--tests dir] [--results report.tap]  Check tagged test results
 
 Git, PRs & Autonomy:
   worktree     <audit|prune> [--base main] [--apply]       Audit and safely prune merged/stale git worktrees
@@ -43,7 +44,7 @@ Git, PRs & Autonomy:
   queue        <show|add|update|next|reset>                Manage .kstack/queue.json for autopilot stacks
 
 Skills, Evals & Setup:
-  eval         [cases.json]                                Run deterministic routing & triage trigger evals
+  eval         [cases.json | --suite all|<name>]          Score routing and triage by category
   audit-skills [--compare <upstream-dir>]                  Measure skill token footprint vs upstream
   skill-ci     [--max-tokens 700]                          Validate frontmatter, links, budgets, and triggers
   setup        <status|install> [--target all] [--apply]   Install skills across Antigravity/Claude/Codex/Cursor
@@ -78,10 +79,16 @@ if (!cmd || cmd === 'help' || cmd === '--help' || cmd === '-h') {
 }
 
 const handler = HANDLERS[cmd];
-if (!handler) {
+if (!Object.hasOwn(HANDLERS, cmd)) {
   console.error(`Unknown command: ${cmd}\n`);
   console.log(HELP);
   process.exit(2);
 }
 
-process.exit(handler(rest));
+try {
+  process.exitCode = handler(rest);
+} catch (error) {
+  if (!(error instanceof UsageError)) throw error;
+  console.error(error.message);
+  process.exitCode = 2;
+}

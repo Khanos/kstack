@@ -1,0 +1,17 @@
+[
+  {"prompt":"Don't implement anything. Explain how caching works.","expectedPlaybook":"investigation","expectedTier":1},
+  {"prompt":"Don't open a PR. Review the existing changes.","expectedPlaybook":"code-review","expectedTier":1},
+  {"prompt":"Don't refactor. Fix the incorrect calculation.","expectedPlaybook":"bug-fix","expectedTier":1},
+  {"prompt":"Don't ship yet. Review the PR first.","expectedPlaybook":"code-review","expectedTier":1},
+  {"prompt":"Do not fix the bug yet. Show me where the bad value originates.","expectedPlaybook":"investigation","expectedTier":1},
+  {"prompt":"Open a PR but do not merge it.","expectedPlaybook":"opening-a-pr","expectedTier":1},
+  {"prompt":"Build the PR queue on autopilot without merging anything.","expectedPlaybook":"autopilot-stack","expectedTier":2},
+  {"prompt":"No new feature. Just refactor the duplicate validators.","expectedPlaybook":"refactoring","expectedTier":1},
+  {"prompt":"Skip the prototype. Compare the upstream libraries using their docs.","expectedPlaybook":"research","expectedTier":1},
+  {"prompt":"Do not redesign the app. Add a checkbox for compact mode.","expectedPlaybook":"feature","expectedTier":1},
+  {"prompt":"Do not resume work. Save the current state and pause safely.","expectedPlaybook":"pause-safely","expectedTier":1},
+  {"prompt":"No database migration is needed. Fix the spelling mistake in README.","expectedPlaybook":"bug-fix","expectedTier":0},
+  {"prompt":"Do not create a plan yet. Ask me about scope and constraints.","expectedPlaybook":"alignment","expectedTier":1},
+  {"prompt":"Don't run a benchmark. Explain how the existing timer works.","expectedPlaybook":"investigation","expectedTier":1},
+  {"prompt":"Audit the git worktrees without deleting any of them.","expectedPlaybook":"worktree-cleanup","expectedTier":1}
+]

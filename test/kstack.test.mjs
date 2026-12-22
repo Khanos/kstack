@@ -153,7 +153,9 @@ test('deslop catches cheat codes, unused imports, high comment ratio, and safe a
   try {
     const file = join(dir, 'dirty.js');
     writeFileSync(file, 'const a = 1;   \n  debugger;\nconst b = 2;\n');
-    const fixed = applySafeFixes(['dirty.js'], dir);
+    const plans = [];
+    analyzeDiffText('+++ b/dirty.js\n@@ -0,0 +1,2 @@\n+const a = 1;   \n+  debugger;\n', { plans });
+    const { fixed } = applySafeFixes(plans, dir);
     assert.equal(fixed.length, 1);
     assert.equal(fixed[0].changes, 2);
   } finally {
@@ -175,10 +177,14 @@ test('unslop flags AI buzzwords, filler, sycophancy, and ignores code fences', (
   assert.equal(analyzeProse('Fixed the token refresh race by adding a single-flight lock.').clean, true);
 });
 
-test('repo-map returns compact stack and symbol overview', () => {
-  const map = buildRepoMap(getKstackRoot(), { maxFiles: 30, symbols: true });
+test('repo-map returns compact stack and symbol overview', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'kstack-map-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  writeFileSync(join(root, 'package.json'), '{}');
+  writeFileSync(join(root, 'triage.mjs'), 'export function evaluateTriage() {}');
+  const map = buildRepoMap(root, { maxFiles: 2, symbols: true });
   assert.ok(map.stack.includes('node'));
-  const triageFile = map.files.find((f) => f.path === 'lib/triage.mjs');
+  const triageFile = map.files.find((f) => f.path === 'triage.mjs');
   assert.ok(triageFile?.symbols?.includes('evaluateTriage'));
 });
 
@@ -255,9 +261,9 @@ test('spec-check detects covered requirements and gaps', () => {
 
     const cov = checkSpecCoverage(specFile, testsDir);
     assert.equal(cov.total, 2);
-    assert.equal(cov.covered, 1);
-    assert.equal(cov.gaps.length, 1);
-    assert.equal(cov.gaps[0].id, 'REQ-2');
+    assert.equal(cov.referenced, 1);
+    assert.equal(cov.covered, 0);
+    assert.equal(cov.gaps.length, 2);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
