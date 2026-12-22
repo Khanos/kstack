@@ -1,0 +1,12 @@
+[
+  {"prompt":"Help me decide what we should build.","expectedPlaybook":"alignment","expectedTier":2},
+  {"prompt":"I'm not sure which architecture to use.","expectedPlaybook":"alignment","expectedTier":2},
+  {"prompt":"Compare these two implementation approaches.","expectedPlaybook":"research","expectedTier":2},
+  {"prompt":"Something is wrong with the application.","expectedPlaybook":"investigation","expectedTier":1},
+  {"prompt":"The requirements are unclear. Can we narrow the scope?","expectedPlaybook":"alignment","expectedTier":2},
+  {"prompt":"The report looks strange. Can you find out what happened?","expectedPlaybook":"investigation","expectedTier":1},
+  {"prompt":"We need to improve onboarding but have no success criteria yet. Where should we start?","expectedPlaybook":"alignment","expectedTier":2},
+  {"prompt":"What alternatives to our current PDF library are available?","expectedPlaybook":"research","expectedTier":1},
+  {"prompt":"What changed in the code since the last working release?","expectedPlaybook":"investigation","expectedTier":1},
+  {"prompt":"Where did we leave off on this task?","expectedPlaybook":"session-pickup","expectedTier":1}
+]

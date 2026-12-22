@@ -10,7 +10,9 @@ Keep the core local, deterministic and free of runtime package dependencies. The
 | 2. CLI parsing | Done | Validate typed flags across all 17 engines and preserve child arguments. Explicit false disables writes. |
 | 3. Diff-aware fixes | Done | Preview changes, check added lines before editing, preserve formatting and reject staged fixes. Detection remains line-based. |
 | 4A. Evaluation integrity | Done | Validate suites before routing. Identify the source, separate routing and tier scores, report playbook coverage and test exit codes. |
-| 4B. Evaluation quality | Next | Review expected outcomes independently, then add ambiguous prompts, competing intents, negation, boundary cases and regressions. |
+| 4B.1. Evaluation fixtures | Done | Freeze 150 labeled prompts and provide named suites with weighted scores. |
+| 4B.2. Measure routing | Next | Run the frozen suite, classify failures and review disagreements before changing routing. |
+| 4B.3. Routing improvements | Planned | Address confirmed failures, preserve regressions and agree on CI thresholds. |
 | 5. Worktree safety | Planned | Keep worktrees when Git cannot establish their status. Surface failed removals and test dry runs. |
 | 6. Shared adapters | Planned | Centralize discovery, version checks, timeouts, output parsing and error handling. Test each adapter in isolation. |
 | 7. Doctor | Planned | Report available tools, versions, selected backends and missing requirements without changing the environment. |

@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { getKstackRoot } from '../lib/cli-utils.mjs';
-import { runTriggerEval } from '../lib/eval.mjs';
+import { loadSuite, runSuites, runTriggerEval, suiteNames } from '../lib/eval.mjs';
 import { PLAYBOOK_RULES } from '../lib/route.mjs';
 
 const sample = { prompt: 'Fix typo in README', expectedPlaybook: 'bug-fix' };
@@ -96,4 +96,48 @@ test('routing and tier mismatches are scored independently and exit 1', (t) => {
   assert.equal(report.coverage.covered, 2);
   assert.equal(report.failed, 2);
   assert.deepEqual(report.failures.map((entry) => entry.caseNumber), [2, 3]);
+});
+
+test('named fixtures validate with three baseline or variation prompts per playbook', () => {
+  const groups = Object.fromEntries(suiteNames.map((name) => [name, loadSuite(name)]));
+  const all = Object.values(groups).flat();
+  assert.equal(all.length, 150);
+  assert.equal(new Set(all.map((c) => c.prompt)).size, all.length);
+  const ordinary = [...groups.baseline, ...groups.variations];
+  for (const { name } of PLAYBOOK_RULES) {
+    assert.equal(ordinary.filter((c) => c.expectedPlaybook === name).length, 3, name);
+  }
+});
+
+test('aggregate scores weight cases and keep suite-local failure numbers', () => {
+  const report = runSuites({
+    first: [sample, { ...sample, expectedTier: 0 }],
+    second: [{ ...sample, expectedPlaybook: 'feature', expectedTier: 1 }],
+  });
+  assert.equal(report.passRate, 66.7);
+  assert.equal(report.playbookAccuracy.passRate, 66.7);
+  assert.equal(report.tierAccuracy.passRate, 50);
+  assert.equal(report.coverage.covered, 2);
+  assert.equal(report.categories.first.passed, 2);
+  assert.equal(report.categories.second.failed, 1);
+  assert.equal(report.failures.length, 1);
+  assert.equal(report.failures[0].suite, 'second');
+  assert.equal(report.failures[0].caseNumber, 1);
+  assert.throws(() => runSuites({}), /No evaluation suites/);
+});
+
+test('named suite loads from outside the repository and invalid selectors exit 2', (t) => {
+  const { cli } = fixture(t);
+  const res = cli('--suite', 'baseline', '--json');
+  assert.equal(res.status, 0, res.stderr);
+  const report = JSON.parse(res.stdout);
+  assert.equal(report.source, 'suite');
+  assert.equal(report.suite, 'baseline');
+  assert.equal(report.categories.baseline.total, 26);
+  assert.match(cli('--suite=baseline').stdout, /baseline: playbook/);
+  for (const args of [['--suite', 'all', 'cases.json'], ['--suite=../baseline'], ['--suite', 'typo']]) {
+    const invalid = cli(...args, '--json');
+    assert.equal(invalid.status, 2);
+    assert.ok(JSON.parse(invalid.stdout).error);
+  }
 });

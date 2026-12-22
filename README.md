@@ -260,7 +260,7 @@ Use `--json` for `fixes` counts (proposed, applied, skipped, conflicts) and per-
 ### Skills, Evals & Setup
 | Command | What It Does |
 | :--- | :--- |
-| `kstack eval [cases.json]` | Runs deterministic routing & triage trigger evaluations (26 built-in cases covering all 25 playbooks). |
+| `kstack eval [cases.json\|--suite all]` | Runs deterministic routing & triage trigger evaluations (26 built-in cases covering all 25 playbooks). |
 | `kstack audit-skills [--compare <upstream-dir>]` | Validates `SKILL.md` frontmatter and measures token counts vs upstream `pstack`. |
 | `kstack skill-ci [--max-tokens 700]` | Full CI check: frontmatter, token budgets, internal markdown links, and trigger evals. |
 | `kstack setup <status\|install> [--target all] [--apply]` | Inspects and symlinks skills into Antigravity, Claude Code, Codex, and Cursor. |
@@ -268,6 +268,12 @@ Use `--json` for `fixes` counts (proposed, applied, skipped, conflicts) and per-
 ---
 
 ### Evaluation suites
+
+Run `kstack eval --suite all` for the expanded diagnostic suite or select a category with `--suite negation`. The available categories are `baseline`, `variations`, `competing-triggers`, `negation`, `tier-boundaries`, `ambiguity` and `formatting`. Each file in `evals/` also works as a custom suite. Choose one selector per run.
+
+Use `--json` for category scores and failures identified by suite and one-based case number. Overall accuracy weights individual cases. A mismatch exits 1. The expanded suite is diagnostic while we review its results. CI checks the original baseline, fixture structure and runner behavior.
+
+The initial 150 cases include 20 tier boundaries, with five extra risk examples pending confirmed historical regressions. Add a regression category when confirmed examples exist. Review new expectations independently before measuring them.
 
 Run `kstack eval` for the built-in suite or `kstack eval cases.json --json` for a custom suite. A supplied file must contain a nonempty JSON array. For example, save this as `cases.json`.
 

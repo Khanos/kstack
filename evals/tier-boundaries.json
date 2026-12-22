@@ -1,0 +1,22 @@
+[
+  {"prompt":"Fix a spelling mistake in README.","expectedPlaybook":"bug-fix","expectedTier":0},
+  {"prompt":"Correct a typo in a tooltip.","expectedPlaybook":"bug-fix","expectedTier":0},
+  {"prompt":"Fix the whitespace in one comment.","expectedPlaybook":"bug-fix","expectedTier":0},
+  {"prompt":"Correct the misspelled field label in the help text.","expectedPlaybook":"bug-fix","expectedTier":0},
+  {"prompt":"Fix a one-line punctuation error in the docs.","expectedPlaybook":"bug-fix","expectedTier":0},
+  {"prompt":"Add a filter for completed tasks.","expectedPlaybook":"feature","expectedTier":1},
+  {"prompt":"Fix the empty result when the last page contains exactly ten rows.","expectedPlaybook":"bug-fix","expectedTier":1},
+  {"prompt":"Extract the duplicated validation logic into a shared helper.","expectedPlaybook":"refactoring","expectedTier":1},
+  {"prompt":"Explain the request lifecycle in this project.","expectedPlaybook":"investigation","expectedTier":1},
+  {"prompt":"Review the latest changes to the report generator.","expectedPlaybook":"code-review","expectedTier":1},
+  {"prompt":"Redesign the authentication flow while preserving its public contract.","expectedPlaybook":"refactoring","expectedTier":2},
+  {"prompt":"Quick fix for a payment race condition.","expectedPlaybook":"bug-fix","expectedTier":2},
+  {"prompt":"Small change to database schema to store a delivery timestamp.","expectedPlaybook":"feature","expectedTier":2},
+  {"prompt":"Fix a one-line authorization bypass in team access checks.","expectedPlaybook":"bug-fix","expectedTier":2},
+  {"prompt":"Add encryption for stored backups.","expectedPlaybook":"feature","expectedTier":2},
+  {"prompt":"Fix a deadlock between the cache writer and reader.","expectedPlaybook":"bug-fix","expectedTier":2},
+  {"prompt":"Add role-based access controls to the admin endpoints.","expectedPlaybook":"feature","expectedTier":2},
+  {"prompt":"Fix the issue where a user can read another tenant's private invoices.","expectedPlaybook":"bug-fix","expectedTier":2},
+  {"prompt":"Add automatic retries for failed credit card charges.","expectedPlaybook":"feature","expectedTier":2},
+  {"prompt":"Fix the duplicate transfer when two withdrawals run concurrently.","expectedPlaybook":"bug-fix","expectedTier":2}
+]

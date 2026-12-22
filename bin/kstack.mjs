@@ -44,7 +44,7 @@ Git, PRs & Autonomy:
   queue        <show|add|update|next|reset>                Manage .kstack/queue.json for autopilot stacks
 
 Skills, Evals & Setup:
-  eval         [cases.json]                                Run deterministic routing & triage trigger evals
+  eval         [cases.json | --suite all|<name>]          Score routing and triage by category
   audit-skills [--compare <upstream-dir>]                  Measure skill token footprint vs upstream
   skill-ci     [--max-tokens 700]                          Validate frontmatter, links, budgets, and triggers
   setup        <status|install> [--target all] [--apply]   Install skills across Antigravity/Claude/Codex/Cursor

@@ -1,0 +1,22 @@
+[
+  {"prompt":"Review this PR for performance regressions.","expectedPlaybook":"code-review","expectedTier":2},
+  {"prompt":"Investigate why authentication occasionally fails.","expectedPlaybook":"investigation","expectedTier":2},
+  {"prompt":"Fix a race condition in the payment worker.","expectedPlaybook":"bug-fix","expectedTier":2},
+  {"prompt":"Refactor the database migration helper.","expectedPlaybook":"refactoring","expectedTier":2},
+  {"prompt":"Review the refactoring diff for accidental changes in behavior.","expectedPlaybook":"code-review","expectedTier":1},
+  {"prompt":"Open a PR containing the completed bug fix.","expectedPlaybook":"opening-a-pr","expectedTier":1},
+  {"prompt":"Resolve review comments and keep watching CI on the existing PR until green.","expectedPlaybook":"babysit","expectedTier":1},
+  {"prompt":"Plan a multi-phase migration from the current authentication library.","expectedPlaybook":"multi-phase-plan","expectedTier":2},
+  {"prompt":"Explain how the existing feature decides when to open a PR.","expectedPlaybook":"investigation","expectedTier":1},
+  {"prompt":"Compare upstream library docs before we decide how to refactor the client.","expectedPlaybook":"research","expectedTier":1},
+  {"prompt":"Analyze the captured CPU profile to explain the latency spike.","expectedPlaybook":"trace-forensics","expectedTier":2},
+  {"prompt":"Instrument the live server to locate the source of a memory leak.","expectedPlaybook":"runtime-forensics","expectedTier":2},
+  {"prompt":"Prototype the new feature as a disposable experiment.","expectedPlaybook":"prototype","expectedTier":2},
+  {"prompt":"Run an eval to see whether the rewritten SKILL.md improves routing.","expectedPlaybook":"eval","expectedTier":2},
+  {"prompt":"Create a SKILL.md for reviewing pull requests.","expectedPlaybook":"authoring-a-skill","expectedTier":1},
+  {"prompt":"Fix spacing until the new feature matches the Figma design exactly.","expectedPlaybook":"visual-parity","expectedTier":1},
+  {"prompt":"Save a handoff before we resume the refactor tomorrow.","expectedPlaybook":"pause-safely","expectedTier":1},
+  {"prompt":"After shipping the PR, clean up its merged git worktree.","expectedPlaybook":"worktree-cleanup","expectedTier":1},
+  {"prompt":"Interview me about the requirements before you plan the feature.","expectedPlaybook":"alignment","expectedTier":1},
+  {"prompt":"Hillclimb benchmark throughput with a separate commit for every performance win.","expectedPlaybook":"hillclimb","expectedTier":2}
+]

@@ -1,0 +1,12 @@
+[
+  {"prompt":"FIX TYPO IN README!","expectedPlaybook":"bug-fix","expectedTier":0},
+  {"prompt":"Review   this   PR   before merging.","expectedPlaybook":"code-review","expectedTier":1},
+  {"prompt":"Open a PR for this branch?","expectedPlaybook":"opening-a-pr","expectedTier":1},
+  {"prompt":"CLEAN UP MERGED GIT WORKTREES TO FREE DISK SPACE.","expectedPlaybook":"worktree-cleanup","expectedTier":1},
+  {"prompt":"Pause safely — so I can continue tomorrow.","expectedPlaybook":"pause-safely","expectedTier":1},
+  {"prompt":"Resume work from our last session...","expectedPlaybook":"session-pickup","expectedTier":1},
+  {"prompt":"API LATENCY SPIKES UNDER LOAD.","expectedPlaybook":"perf-issue","expectedTier":2},
+  {"prompt":"Run an EVAL on our prompt changes!","expectedPlaybook":"eval","expectedTier":2},
+  {"prompt":"Add rate limiting to our public API.","expectedPlaybook":"feature","expectedTier":1},
+  {"prompt":"Land the green PR stack!","expectedPlaybook":"shipping","expectedTier":1}
+]
