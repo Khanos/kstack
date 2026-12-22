@@ -253,7 +253,7 @@ Use `--json` for `fixes` counts (proposed, applied, skipped, conflicts) and per-
 ### Git, PRs & Autonomy
 | Command | What It Does |
 | :--- | :--- |
-| `kstack worktree <audit\|prune> [--base main] [--apply]` | Classifies git worktrees (`safe-to-prune`, `dirty-keep`, `unmerged-active`) and safely prunes merged ones. |
+| `kstack worktree <audit\|prune> [--base main] [--apply]` | Classifies git worktrees (`safe-to-prune`, `dirty-keep`, `unmerged-active`) and rechecks clean merged candidates before removal. Keeps current, locked, missing and unverifiable worktrees and those with ignored files. Removal failures exit 1. |
 | `kstack pr-status [pr-number]` | Compact ~150-token PR mergeability, failing checks, and review status via `gh`. |
 | `kstack queue <show\|add\|update\|next\|reset>` | Persistent `.kstack/queue.json` state machine for `autopilot-full` and `autopilot-stack`. |
 

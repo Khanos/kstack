@@ -4,6 +4,7 @@ import { spawnSync, execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { auditWorktrees } from '../lib/worktree.mjs';
 import { getKstackRoot, parseFlags } from '../lib/cli-utils.mjs';
 
 function sandbox(t) {
@@ -98,4 +99,25 @@ test('disabled fix and prune preserve files and a merged worktree', (t) => {
   assert.equal(JSON.parse(dry.stdout).actions[0].dryRun, true);
   assert.equal(cli('worktree', 'prune', '--apply', 'false').status, 2);
   assert.ok(existsSync(join(cwd, 'linked', 'demo.js')));
+});
+
+test('worktree prune protects ignored, locked, current and unreadable worktrees', (t) => {
+  const { cwd, git, cli } = sandbox(t);
+  git('init', '-b', 'main');
+  writeFileSync(join(cwd, '.gitignore'), 'local.env\n');
+  git('add', '.gitignore');
+  git('-c', 'user.name=Test', '-c', 'user.email=test@example.org', 'commit', '-m', 'fixture');
+  for (const name of ['ignored', 'locked', 'bad', 'clean']) git('worktree', 'add', '-b', name, name);
+  git('worktree', 'lock', 'locked');
+  writeFileSync(join(cwd, 'ignored', 'local.env'), 'local');
+  writeFileSync(join(cwd, '.git', 'worktrees', 'bad', 'index'), 'invalid');
+  const audit = JSON.parse(cli('worktree', 'audit', '--json').stdout);
+  assert.deepEqual(auditWorktrees(join(cwd, 'clean')).safeToPrune, []);
+  assert.deepEqual(audit.safeToPrune.map((w) => w.branch), ['clean']);
+  assert.equal(audit.worktrees.find((w) => w.branch === 'bad').classification, 'unknown-keep');
+  assert.equal(cli('worktree', 'prune', '--apply', '--base', 'absent').status, 2);
+  assert.ok(existsSync(join(cwd, 'clean')));
+  assert.equal(cli('worktree', 'prune', '--apply').status, 0);
+  assert.ok(!existsSync(join(cwd, 'clean')));
+  for (const name of ['ignored', 'locked', 'bad']) assert.ok(existsSync(join(cwd, name)));
 });
