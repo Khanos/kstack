@@ -223,6 +223,11 @@ $ kstack worktree prune --apply
 
 Every command supports `--json` for structured machine output.
 
+- Boolean flags default to false. Use `--apply`, `--apply=true` or `--apply=1` to enable one. Use `--apply=false` or `--apply=0` to disable it. A bare boolean leaves the next argument positional.
+- String and integer flags accept `--name value` or `--name=value`. Use the equals form for values beginning with a dash.
+- Unknown flags, duplicate flags and invalid values exit with code 2 before the command runs.
+- Put child commands after `--` in `verify` and `bench`. For example, `kstack verify -- npm test -- --watch=false` forwards every child argument unchanged.
+
 ### Core Workflow
 | Command | What It Does |
 | :--- | :--- |

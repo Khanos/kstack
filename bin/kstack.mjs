@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { UsageError } from '../lib/cli-utils.mjs';
 import { runTriageCli } from '../lib/triage.mjs';
 import { runRouteCli } from '../lib/route.mjs';
 import { runStateCli } from '../lib/state.mjs';
@@ -78,10 +79,16 @@ if (!cmd || cmd === 'help' || cmd === '--help' || cmd === '-h') {
 }
 
 const handler = HANDLERS[cmd];
-if (!handler) {
+if (!Object.hasOwn(HANDLERS, cmd)) {
   console.error(`Unknown command: ${cmd}\n`);
   console.log(HELP);
   process.exit(2);
 }
 
-process.exit(handler(rest));
+try {
+  process.exitCode = handler(rest);
+} catch (error) {
+  if (!(error instanceof UsageError)) throw error;
+  console.error(error.message);
+  process.exitCode = 2;
+}
