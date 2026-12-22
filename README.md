@@ -240,11 +240,15 @@ Every command supports `--json` for structured machine output.
 | Command | What It Does |
 | :--- | :--- |
 | `kstack verify [--max-lines 40] [--timeout-ms N] -- <cmd...>` | Requires exit 0. Filters output and saves captured logs to `.kstack/last-verify.log`. Optional timeout kills the direct child and exits 124. Signals use 128 + signal number. `--json` includes `failureKind`, `reason`, `signal` and `errorCode`. |
-| `kstack deslop [--staged\|--base main] [--fix] [--with-linter]` | Lints added diff lines for debug logs, type/lint evasions, empty catches, unused imports, TODOs, and comment bloat. |
+| `kstack deslop [--staged\|--base main] [--fix [--dry-run]] [--with-linter]` | Lints added diff lines for debug logs, type/lint evasions, empty catches, unused imports, TODOs, and comment bloat. |
 | `kstack unslop <file\|--text "..."> [--warn]` | Lints prose for AI buzzwords, hedging filler, sycophancy, and em-dash overuse. |
 | `kstack blast-radius [--base main] [--files a,b]` | Maps direct callers, dependents, risk level, and impacted tests. |
 | `kstack bench [--runs 5] [--warmup 1] [--save\|--compare] -- <cmd...>` | Runs repeatable benchmarks with min, median, p95, max, stddev, and baseline deltas. |
 | `kstack spec-check <spec.md\|rows.tsv> [--tests dir]` | Checks spec requirement coverage against test files and flags `[GAP]` items. |
+
+Preview fixes with `kstack deslop --fix --dry-run`. The preview skips external linters and retains the lint exit code. Run `kstack deslop --fix` to trim trailing spaces or tabs and remove standalone JavaScript or TypeScript debugger lines on added lines only. By default this checks unstaged changes. With `--base main`, the diff includes changes since that base. Fixes write only to the working tree. Audit staged changes separately with `--staged`. Combining it with `--fix` exits 2.
+
+Use `--json` for `fixes` counts (proposed, applied, skipped, conflicts) and per-line `details`. If a line changed since analysis, review the conflict and rerun the command.
 
 ### Git, PRs & Autonomy
 | Command | What It Does |

@@ -153,7 +153,9 @@ test('deslop catches cheat codes, unused imports, high comment ratio, and safe a
   try {
     const file = join(dir, 'dirty.js');
     writeFileSync(file, 'const a = 1;   \n  debugger;\nconst b = 2;\n');
-    const fixed = applySafeFixes(['dirty.js'], dir);
+    const plans = [];
+    analyzeDiffText('+++ b/dirty.js\n@@ -0,0 +1,2 @@\n+const a = 1;   \n+  debugger;\n', { plans });
+    const { fixed } = applySafeFixes(plans, dir);
     assert.equal(fixed.length, 1);
     assert.equal(fixed[0].changes, 2);
   } finally {

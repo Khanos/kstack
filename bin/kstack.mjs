@@ -32,7 +32,7 @@ Core Workflow:
 
 Verification & Quality Gates:
   verify       [--max-lines 40] [--timeout-ms N] -- <cmd...>                Run command, gate exit code, strip passing noise
-  deslop       [--staged] [--base HEAD] [--fix] [--with-linter]  Deterministic diff slop linter & safe auto-fix
+  deslop       [--staged] [--base HEAD] [--fix [--dry-run]] [--with-linter]  Fix added lines only (staged is read-only)
   unslop       <file|--text "..."> [--warn]                Deterministic prose linter (buzzwords/filler/dashes)
   blast-radius [--base main] [--files a,b]                 Map callers, dependents, and impacted tests
   bench        [--runs 5] [--warmup 1] -- <cmd...>         Repeatable benchmark stats (median/p95/stddev)
