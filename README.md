@@ -271,7 +271,7 @@ Use `--json` for `fixes` counts (proposed, applied, skipped, conflicts) and per-
 
 Run `kstack eval --suite all` for the expanded diagnostic suite or select a category with `--suite negation`. The available categories are `baseline`, `variations`, `competing-triggers`, `negation`, `tier-boundaries`, `ambiguity` and `formatting`. Each file in `evals/` also works as a custom suite. Choose one selector per run.
 
-Use `--json` for category scores and failures identified by suite and one-based case number. Overall accuracy weights individual cases. A mismatch exits 1. The expanded suite is diagnostic while we review its results. CI checks the original baseline, fixture structure and runner behavior.
+Use `--json` for category scores and failures identified by suite and one-based case number. Overall accuracy weights individual cases. A mismatch exits 1. CI requires the original baseline and Tier 2 recall to stay at 100%, with at least 95% playbook, tier and combined accuracy. Unrecognized requests route to alignment for clarification.
 
 The initial 150 cases include 20 tier boundaries, with five extra risk examples pending confirmed historical regressions. Add a regression category when confirmed examples exist. Review new expectations independently before measuring them.
 

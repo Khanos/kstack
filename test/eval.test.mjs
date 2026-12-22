@@ -141,3 +141,22 @@ test('named suite loads from outside the repository and invalid selectors exit 2
     assert.ok(JSON.parse(invalid.stdout).error);
   }
 });
+
+test('frozen suites preserve baseline, routing quality and high-risk recall', () => {
+  const report = runSuites(Object.fromEntries(suiteNames.map((name) => [name, loadSuite(name)])));
+  assert.equal(report.categories.baseline.failed, 0);
+  assert.ok(report.playbookAccuracy.passRate >= 95);
+  assert.ok(report.tierAccuracy.passRate >= 95);
+  assert.ok(report.passRate >= 95);
+  assert.deepEqual(report.failures.filter((f) => f.expectedTier === 2 && f.actualTier !== 2), []);
+});
+
+test('read-only questions and prohibited actions do not authorize delivery', () => {
+  const report = runTriggerEval([
+    { prompt: 'Explain how to merge this branch.', expectedPlaybook: 'investigation' },
+    { prompt: 'Never ship this branch, review the diff.', expectedPlaybook: 'code-review' },
+    { prompt: 'Do not open a PR.', expectedPlaybook: 'alignment' },
+    { prompt: 'Add permission checks for cross-tenant access', expectedPlaybook: 'feature', expectedTier: 2 },
+  ]);
+  assert.deepEqual(report.failures, []);
+});
