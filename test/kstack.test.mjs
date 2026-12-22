@@ -257,9 +257,9 @@ test('spec-check detects covered requirements and gaps', () => {
 
     const cov = checkSpecCoverage(specFile, testsDir);
     assert.equal(cov.total, 2);
-    assert.equal(cov.covered, 1);
-    assert.equal(cov.gaps.length, 1);
-    assert.equal(cov.gaps[0].id, 'REQ-2');
+    assert.equal(cov.referenced, 1);
+    assert.equal(cov.covered, 0);
+    assert.equal(cov.gaps.length, 2);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

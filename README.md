@@ -244,7 +244,16 @@ Every command supports `--json` for structured machine output.
 | `kstack unslop <file\|--text "..."> [--warn]` | Lints prose for AI buzzwords, hedging filler, sycophancy, and em-dash overuse. |
 | `kstack blast-radius [--base main] [--files a,b]` | Resolves literal relative JS/TS imports. Reports aliases and other language import hints separately as candidates. Use --max-files to change the 800-file scan limit. Partial scans report unknown risk unless already high. |
 | `kstack bench [--runs 5] [--warmup 1] [--save\|--compare] -- <cmd...>` | Runs repeatable benchmarks with min, median, p95, max, stddev, and baseline deltas. |
-| `kstack spec-check <spec.md\|rows.tsv> [--tests dir]` | Checks spec requirement coverage against test files and flags `[GAP]` items. |
+| `kstack spec-check <spec.md\|rows.tsv> [--tests dir] [--results report.tap]` | Reports declared completion, source references and passing evidence separately. |
+
+For `spec-check`, give each requirement a unique ID such as `[REQ-1]` and include it in the corresponding top-level test title. Capture fresh Node TAP output and check the test command exit code before relying on coverage.
+
+```bash
+node --test --test-reporter=tap test/*.test.mjs > results.tap &&
+  kstack spec-check spec.md --tests test --results results.tap
+```
+
+Only passing top-level TAP 13 results tagged with the exact bracketed ID count. All tagged results for that ID must pass. Nested tests, source mentions and checked boxes alone provide no passing evidence. Missing evidence leaves gaps (exit 1). Invalid reports or specs exit 2. Review the assertions and report freshness separately.
 
 Preview fixes with `kstack deslop --fix --dry-run`. The preview skips external linters and retains the lint exit code. Run `kstack deslop --fix` to trim trailing spaces or tabs and remove standalone JavaScript or TypeScript debugger lines on added lines only. By default this checks unstaged changes. With `--base main`, the diff includes changes since that base. Fixes write only to the working tree. Audit staged changes separately with `--staged`. Combining it with `--fix` exits 2.
 

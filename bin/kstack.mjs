@@ -36,7 +36,7 @@ Verification & Quality Gates:
   unslop       <file|--text "..."> [--warn]                Deterministic prose linter (buzzwords/filler/dashes)
   blast-radius [--base main] [--files a,b]                 Map callers, dependents, and impacted tests
   bench        [--runs 5] [--warmup 1] -- <cmd...>         Repeatable benchmark stats (median/p95/stddev)
-  spec-check   <spec.md|rows.tsv> [--tests dir]            Check spec requirement coverage vs tests
+  spec-check   <spec.md|rows.tsv> [--tests dir] [--results report.tap]  Check tagged test results
 
 Git, PRs & Autonomy:
   worktree     <audit|prune> [--base main] [--apply]       Audit and safely prune merged/stale git worktrees
