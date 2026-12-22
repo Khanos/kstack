@@ -9,8 +9,8 @@ Keep the core local, deterministic and free of runtime package dependencies. The
 | 1. Verification | Done | Preserve child exit codes, fail on signals and execution errors, and support optional timeouts. Timeouts target the direct child. |
 | 2. CLI parsing | Done | Validate typed flags across all 17 engines and preserve child arguments. Explicit false disables writes. |
 | 3. Diff-aware fixes | Done | Preview changes, check added lines before editing, preserve formatting and reject staged fixes. Detection remains line-based. |
-| 4A. Evaluation integrity | Next | Validate suites before routing. Identify the source, separate routing and tier scores, report playbook coverage and test exit codes. |
-| 4B. Evaluation quality | Planned | Review expected outcomes independently, then add ambiguous prompts, competing intents, negation, boundary cases and regressions. |
+| 4A. Evaluation integrity | Done | Validate suites before routing. Identify the source, separate routing and tier scores, report playbook coverage and test exit codes. |
+| 4B. Evaluation quality | Next | Review expected outcomes independently, then add ambiguous prompts, competing intents, negation, boundary cases and regressions. |
 | 5. Worktree safety | Planned | Keep worktrees when Git cannot establish their status. Surface failed removals and test dry runs. |
 | 6. Shared adapters | Planned | Centralize discovery, version checks, timeouts, output parsing and error handling. Test each adapter in isolation. |
 | 7. Doctor | Planned | Report available tools, versions, selected backends and missing requirements without changing the environment. |

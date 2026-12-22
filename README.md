@@ -267,6 +267,23 @@ Use `--json` for `fixes` counts (proposed, applied, skipped, conflicts) and per-
 
 ---
 
+### Evaluation suites
+
+Run `kstack eval` for the built-in suite or `kstack eval cases.json --json` for a custom suite. A supplied file must contain a nonempty JSON array. For example, save this as `cases.json`.
+
+```json
+[
+  { "prompt": "Fix typo in README", "expectedPlaybook": "bug-fix", "expectedTier": 0 },
+  { "prompt": "Review this PR before merging", "expectedPlaybook": "code-review" }
+]
+```
+
+Each case requires a nonblank prompt and a registered playbook name. Only `expectedTier` is optional and accepts the integers 0, 1 or 2. Unknown fields fail validation. Kstack validates the whole suite before routing.
+
+The report identifies the suite and file. Playbook accuracy counts every case. Tier accuracy counts only cases with an expected tier and returns a null rate if none are specified. Combined accuracy requires every specified expectation to match. Coverage counts distinct expected playbooks. Partial coverage is allowed.
+
+Exit 0 means every case passed. Exit 1 means at least one expectation failed. Exit 2 indicates an input or configuration error. A missing or invalid file never selects the built-in suite.
+
 ## Playbooks, Principles & Skills
 
 <details>
