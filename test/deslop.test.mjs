@@ -1,3 +1,4 @@
+import { tools } from './tool-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -119,4 +120,22 @@ test('test file debugger removal requires explicit opt-in', (t) => {
   assert.equal(readFileSync(full, 'utf8'), 'debugger;\noriginal\n');
   assert.equal(cli('--include-tests').status, 0);
   assert.equal(readFileSync(full, 'utf8'), 'original\n');
+});
+
+test('Ruff failures never appear clean and locations come from the diagnostic', (t) => {
+  const { cli, git, write, fake } = tools(t);
+  for (const f of ['a.py', 'b.py']) {
+    write(f, 'x = 0\n');
+    git('add', f);
+    write(f, 'x = 1\n');
+  }
+  const lint = () => cli('deslop', '--with-linter', '--json', '--warn');
+  fake('ruff', 'console.error("invalid configuration");process.exit(2)', 'ruff 0.9.0');
+  const error = lint();
+  assert.equal(error.status, 2);
+  assert.equal(JSON.parse(error.stdout).clean, false);
+  fake('ruff', 'console.log(JSON.stringify([{filename:"b.py",location:{row:27},code:"F401",message:"unused"}]));process.exit(1)', 'ruff 0.9.0');
+  const report = JSON.parse(lint().stdout);
+  const { file, line, rule } = report.findings[0];
+  assert.deepEqual([file, line, rule], ['b.py', 27, 'F401']);
 });

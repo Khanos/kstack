@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -78,4 +78,16 @@ test('verify reports output overflow even if the child is killed', (t) => {
   assert.equal(report.ok, false);
   assert.equal(report.failureKind, 'overflow');
   assert.equal(report.errorCode, 'ENOBUFS');
+});
+
+test('command-specific filtering preserves the raw log and exit status', { skip: process.platform === 'win32' }, (t) => {
+  const cwd = workspace(t);
+  const path = join(cwd, 'tsc');
+  const raw = 'demo.ts(1,1): error TS2322: mismatch\n/lib/lib.dom.d.ts\n';
+  writeFileSync(path, '#!' + process.execPath + '\nprocess.stdout.write(' + JSON.stringify(raw) +
+    ');process.exitCode=2;\n', { mode: 0o755 });
+  const result = runVerify([path], { cwd });
+  assert.equal(result.exitCode, 2);
+  assert.deepEqual(result.output, [raw.split('\n')[0]]);
+  assert.equal(readFileSync(result.logPath, 'utf8'), raw);
 });
