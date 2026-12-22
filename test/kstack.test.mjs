@@ -177,10 +177,14 @@ test('unslop flags AI buzzwords, filler, sycophancy, and ignores code fences', (
   assert.equal(analyzeProse('Fixed the token refresh race by adding a single-flight lock.').clean, true);
 });
 
-test('repo-map returns compact stack and symbol overview', () => {
-  const map = buildRepoMap(getKstackRoot(), { maxFiles: 30, symbols: true });
+test('repo-map returns compact stack and symbol overview', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'kstack-map-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  writeFileSync(join(root, 'package.json'), '{}');
+  writeFileSync(join(root, 'triage.mjs'), 'export function evaluateTriage() {}');
+  const map = buildRepoMap(root, { maxFiles: 2, symbols: true });
   assert.ok(map.stack.includes('node'));
-  const triageFile = map.files.find((f) => f.path === 'lib/triage.mjs');
+  const triageFile = map.files.find((f) => f.path === 'triage.mjs');
   assert.ok(triageFile?.symbols?.includes('evaluateTriage'));
 });
 
