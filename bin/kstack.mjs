@@ -5,6 +5,7 @@ import { runTriageCli } from '../lib/triage.mjs';
 import { runRouteCli } from '../lib/route.mjs';
 import { runStateCli } from '../lib/state.mjs';
 import { runVerifyCli } from '../lib/verify.mjs';
+import { runDoctorCli } from '../lib/doctor.mjs';
 import { runDeslopCli } from '../lib/deslop.mjs';
 import { runUnslopCli } from '../lib/unslop.mjs';
 import { runRepoMapCli } from '../lib/repo-map.mjs';
@@ -32,16 +33,17 @@ Core Workflow:
 
 Verification & Quality Gates:
   verify       [--max-lines 40] [--timeout-ms N] -- <cmd...>                Run command, gate exit code, strip passing noise
-  deslop       [--staged] [--base HEAD] [--fix [--dry-run]] [--with-linter]  Fix added lines only (staged is read-only)
+  doctor       [--require-tool name@x.y.z] [--json]        Inspect optional tools and versions
+  deslop       [--staged [--secret-scan]] [--base HEAD] [--fix [--dry-run]] [--with-linter] [--require-tool name@x.y.z]  Fix added lines only (staged is read-only)
   unslop       <file|--text "..."> [--warn]                Deterministic prose linter (buzzwords/filler/dashes)
   blast-radius [--base main] [--files a,b]                 Map callers, dependents, and impacted tests
   bench        [--runs 5] [--warmup 1] -- <cmd...>         Repeatable benchmark stats (median/p95/stddev)
-  spec-check   <spec.md|rows.tsv> [--tests dir] [--results report.tap]  Check tagged test results
+  spec-check   <spec.md|rows.tsv> [--spec-kit] [--tests dir] [--results report.tap]  Check tagged test results
 
 Git, PRs & Autonomy:
   worktree     <audit|prune> [--base main] [--apply]       Audit and safely prune merged/stale git worktrees
   pr-status    [pr-number]                                 Compact PR/CI/review-thread snapshot via gh
-  queue        <show|add|update|next|reset>                Manage .kstack/queue.json for autopilot stacks
+  queue        <show|add|update|ready|next|reset> [--depends-on Q1,Q2]                Manage .kstack/queue.json for autopilot stacks
 
 Skills, Evals & Setup:
   eval         [cases.json | --suite all|<name>]          Score routing and triage by category
@@ -59,6 +61,7 @@ const HANDLERS = {
   state: runStateCli,
   verify: runVerifyCli,
   deslop: runDeslopCli,
+  doctor: runDoctorCli,
   unslop: runUnslopCli,
   'repo-map': runRepoMapCli,
   'audit-skills': runAuditSkillsCli,

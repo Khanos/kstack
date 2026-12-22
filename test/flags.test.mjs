@@ -32,9 +32,9 @@ test('boolean values are strict and never swallow a goal', () => {
   assert.throws(() => parseFlags(['--init=false', '--init'], 'route'));
 });
 
-test('all 17 engines reject unknown flags before executing', (t) => {
+test('all engines reject unknown flags before executing', (t) => {
   const { cli } = sandbox(t);
-  for (const cmd of ['triage', 'route', 'state', 'verify', 'deslop', 'unslop', 'repo-map', 'audit-skills',
+  for (const cmd of ['doctor', 'triage', 'route', 'state', 'verify', 'deslop', 'unslop', 'repo-map', 'audit-skills',
     'worktree', 'blast-radius', 'pr-status', 'bench', 'spec-check', 'queue', 'eval', 'setup', 'skill-ci']) {
     const res = cli(cmd, '--bad-flag');
     assert.equal(res.status, 2, cmd);
