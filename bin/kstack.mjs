@@ -30,7 +30,7 @@ Core Workflow:
   repo-map     [--max-files 50] [--symbols]                Compact ~300-500 token structural repo snapshot
 
 Verification & Quality Gates:
-  verify       [--max-lines 40] -- <cmd...>                Run command, gate exit code, strip passing noise
+  verify       [--max-lines 40] [--timeout-ms N] -- <cmd...>                Run command, gate exit code, strip passing noise
   deslop       [--staged] [--base HEAD] [--fix] [--with-linter]  Deterministic diff slop linter & safe auto-fix
   unslop       <file|--text "..."> [--warn]                Deterministic prose linter (buzzwords/filler/dashes)
   blast-radius [--base main] [--files a,b]                 Map callers, dependents, and impacted tests
