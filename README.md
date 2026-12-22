@@ -242,7 +242,7 @@ Every command supports `--json` for structured machine output.
 | `kstack verify [--max-lines 40] [--timeout-ms N] -- <cmd...>` | Requires exit 0. Filters output and saves captured logs to `.kstack/last-verify.log`. Optional timeout kills the direct child and exits 124. Signals use 128 + signal number. `--json` includes `failureKind`, `reason`, `signal` and `errorCode`. |
 | `kstack deslop [--staged\|--base main] [--fix [--dry-run]] [--with-linter]` | Lints added diff lines for debug logs, type/lint evasions, empty catches, unused imports, TODOs, and comment bloat. |
 | `kstack unslop <file\|--text "..."> [--warn]` | Lints prose for AI buzzwords, hedging filler, sycophancy, and em-dash overuse. |
-| `kstack blast-radius [--base main] [--files a,b]` | Maps direct callers, dependents, risk level, and impacted tests. |
+| `kstack blast-radius [--base main] [--files a,b]` | Resolves literal relative JS/TS imports. Reports aliases and other language import hints separately as candidates. Use --max-files to change the 800-file scan limit. Partial scans report unknown risk unless already high. |
 | `kstack bench [--runs 5] [--warmup 1] [--save\|--compare] -- <cmd...>` | Runs repeatable benchmarks with min, median, p95, max, stddev, and baseline deltas. |
 | `kstack spec-check <spec.md\|rows.tsv> [--tests dir]` | Checks spec requirement coverage against test files and flags `[GAP]` items. |
 
