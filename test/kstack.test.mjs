@@ -60,12 +60,62 @@ test('state machine persists, updates, pauses, formats, and resets cleanly', () 
     assert.equal(loaded.steps[0].status, 'done');
     assert.equal(loaded.paused.reason, 'EOD handoff');
 
+    // Active/paused state refuses silent overwrite and clears stale evidence on transition
+    assert.throws(() => initState({ goal: 'Overwrite attempt', playbook: 'feature', cwd: dir }), /Active unfinished state/);
+    updateStep(1, 'skipped', '', dir);
+    assert.equal(readState(dir).steps[0].evidence, '');
+
     const compact = formatCompactState(loaded);
     assert.match(compact, /\[x\] Reproduced \[repro failed with 401\]/);
     assert.match(compact, /paused: EOD handoff/);
 
     assert.equal(resetState(dir), true);
     assert.equal(readState(dir), null);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('route guards --init on read-only, clarification, and active state, and keeps multiline steps', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kstack-route-guard-'));
+  try {
+    // Multiline continuation preserved (autopilot-stack step 1)
+    const stackRoute = routeTask('Autopilot this queue, no merge');
+    assert.equal(stackRoute.playbook, 'autopilot-stack');
+    assert.match(stackRoute.steps[0].detail, /kstack queue ready --json/);
+
+    // Read-only --files 1 never downgrades to Tier 0
+    const review = routeTask('Review this PR', { files: 1 });
+    assert.equal(review.playbook, 'code-review');
+    assert.equal(review.triage.tier, 1);
+
+    // Read-only and clarification skip --init truthfully
+    const roRes = runCli(['route', '--init', '--json', 'Read-only audit of a bug'], dir);
+    assert.equal(roRes.status, 0);
+    const roJson = JSON.parse(roRes.stdout);
+    assert.equal(roJson.stateInitialized, false);
+    assert.equal(roJson.stateSkipReason, 'read-only-or-session-playbook');
+    assert.equal(readState(dir), null);
+
+    const clRes = runCli(['route', '--init', '--json', 'Do not open a PR.'], dir);
+    assert.equal(clRes.status, 0);
+    const clJson = JSON.parse(clRes.stdout);
+    assert.equal(clJson.stateInitialized, false);
+    assert.equal(clJson.stateSkipReason, 'clarification-required');
+    assert.equal(readState(dir), null);
+
+    // First write task initializes; second refuses overwrite while unfinished
+    const okRes = runCli(['route', '--init', '--json', 'Add rate limiter'], dir);
+    assert.equal(okRes.status, 0);
+    assert.equal(JSON.parse(okRes.stdout).stateInitialized, true);
+    assert.equal(readState(dir).playbook, 'feature');
+
+    const dupRes = runCli(['route', '--init', '--json', 'Fix login crash'], dir);
+    assert.equal(dupRes.status, 0);
+    const dupJson = JSON.parse(dupRes.stdout);
+    assert.equal(dupJson.stateInitialized, false);
+    assert.equal(dupJson.stateSkipReason, 'active-state-exists');
+    assert.equal(readState(dir).playbook, 'feature');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
