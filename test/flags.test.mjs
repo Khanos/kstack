@@ -78,7 +78,7 @@ test('false and invalid flags keep setup and route read-only', (t) => {
   assert.equal(cli('setup', 'install', '--apply', 'false').status, 2);
   assert.equal(cli('setup', 'install', '--apply', '--', 'false').status, 2);
   assert.ok(!existsSync(join(cwd, '.agents')));
-  assert.equal(cli('route', '--init=false', 'Fix typo').status, 0);
+  assert.equal(cli('route', '--init=false', 'Add rate limiter').status, 0);
   assert.ok(!existsSync(join(cwd, '.kstack')));
 });
 

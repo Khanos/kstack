@@ -157,6 +157,11 @@ test('read-only questions and prohibited actions do not authorize delivery', () 
     { prompt: 'Never ship this branch, review the diff.', expectedPlaybook: 'code-review' },
     { prompt: 'Do not open a PR.', expectedPlaybook: 'alignment' },
     { prompt: 'Add permission checks for cross-tenant access', expectedPlaybook: 'feature', expectedTier: 2 },
+    { prompt: 'Autopilot this queue, no merge', expectedPlaybook: 'autopilot-stack', expectedTier: 2 },
+    { prompt: 'Explain how to build and merge a queue of PRs', expectedPlaybook: 'investigation', expectedTier: 1 },
+    { prompt: 'Plan only: refactor the cache overnight', expectedPlaybook: 'multi-phase-plan', expectedTier: 2 },
+    { prompt: 'Read-only audit of a bug', expectedPlaybook: 'investigation', expectedTier: 1 },
+    { prompt: 'Fix the crash and open a PR', expectedPlaybook: 'bug-fix', expectedTier: 1 },
   ]);
   assert.deepEqual(report.failures, []);
 });

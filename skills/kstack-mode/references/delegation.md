@@ -1,22 +1,23 @@
-# Delegation & Model Tiering
+# Delegation & Verification
 
-Protect the lead agent's context window by delegating bounded slices.
+Protect lead context with bounded slices.
 
-## When to Spawn a Subagent
-- Parallel independent investigations or disjoint file edits.
-- Bulk log/codebase reading that would bloat the main thread.
-- Independent diff review on Tier 2 changes.
-- Skip subagents for Tier 0 tasks or small single-file edits.
+## When to Spawn
+- Parallel disjoint edits, independent investigations, bulk reads, or Tier 2 independent diff review (1 pass; a 2nd pass needs a named unresolved concern).
+- Skip for Tier 0 or single-file edits.
+- **Fresh by default** on retries/fix rounds (pass original brief + later directives). Reuse an existing subagent only when live processes or uncommitted state are costly to move.
 
 ## Model Tiering
-- **Frontier / high-reasoning model:** Intake (`attack-the-premise`, `interrogate`), `architect`, root-cause debugging, final review.
-- **Fast / cheaper model:** Repo exploration, mechanical refactors, boilerplate tests, `kstack deslop` cleanups.
+- **Frontier:** Intake (`attack-the-premise`, `interrogate`), `architect`, root-cause debugging, diff review.
+- **Fast:** Repo exploration, mechanical refactors, boilerplate tests, `kstack deslop` fixes.
 
-## Mandatory Return Contract (<=200 tokens)
-Every subagent must return only:
+## Read-Only & Verification Rules
+- **Read-only delegates** return findings in messages only (no log/state files). If the tool cannot enforce read-only, state `Read-only enforcement was not verified.` and check for writes afterward.
+- **Lead owns the result:** Verify subagent claims against actual files/commands before relaying (flag any unverified claim).
+- **Preserve baseline tests:** Compare test identities, assertions, and skips against start commit; never silently weaken or drop earlier checks (report unavailable baselines as unverified).
+
+## Return Contract (<=200 tokens)
 1. `status`: `done | blocked | failed`
-2. `files`: list of modified/inspected paths
-3. `verification`: exact `kstack verify` command + exit code + 1-line summary
-4. `risks`: open questions or edge cases (or `none`)
-
-Write verbose logs to `.kstack/` or a temp file; never paste raw dumps back to the lead agent.
+2. `files`: modified/inspected paths
+3. `verification`: exact command + exit code + 1-line summary
+4. `risks`: open issues or `none`

@@ -2,10 +2,10 @@
 
 Behavior-preserving structural change biased toward deletion (*Laziness Protocol*).
 
-1. **Baselined.** Run `kstack verify` on existing tests to confirm a green baseline before editing.
+1. **Baselined.** Run `kstack verify` on relevant existing tests to confirm a green baseline before editing.
 2. **Subtracted.** Delete dead code, unused abstractions, and one-caller wrappers first (*Subtract before you add*).
-3. **Reshaped.** Apply the structural change in small, reversible steps. Migrate all callers and delete legacy APIs in one wave.
-4. **Proven.** Re-run `kstack verify` to confirm zero behavior regressions.
-5. **Cleaned.** Run `kstack deslop` to verify net simplification and zero leftover noise.
+3. **Reshaped.** Apply the structural change in small, reversible steps. Check callers via `kstack blast-radius` and migrate + delete legacy APIs in one wave.
+4. **Proven.** Re-run `kstack verify` to confirm zero regressions and preserved baseline assertions.
+5. **Cleaned.** Run `kstack deslop` once before review/commit to confirm net simplification.
 
 **Reply:** what was simplified/deleted, net line delta, and `kstack verify` proof.
