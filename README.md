@@ -5,7 +5,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Node.js-%3E%3D20-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js >= 20" />
   <img src="https://img.shields.io/badge/Dependencies-0-14b8a6?style=flat-square" alt="Zero Dependencies" />
-  <img src="https://img.shields.io/badge/CLI_Engines-18-f59e0b?style=flat-square" alt="18 CLI Engines" />
+  <img src="https://img.shields.io/badge/CLI_Engines-24-f59e0b?style=flat-square" alt="24 CLI Engines" />
   <img src="https://img.shields.io/badge/Playbooks-25%2F25-6366f1?style=flat-square" alt="25 Playbooks" />
   <img src="https://img.shields.io/badge/Token_Savings-92.8%25-10b981?style=flat-square" alt="92.8% Token Savings" />
   <img src="https://img.shields.io/badge/License-MIT-94a3b8?style=flat-square" alt="MIT License" />
@@ -15,7 +15,7 @@
 
 **Deterministic-first, token-thrifty engineering workflows for AI coding agents.**
 
-`kstack` is an evolved, script-backed sibling of [Lauren Tan's (`@poteto`) `pstack`](https://github.com/cursor/plugins/tree/main/plugins/pstack) and [`mdsmithaustin/pstack`](https://github.com/mdsmithaustin/pstack). It keeps 100% of the engineering rigor (all **25 playbooks**, **24 principles**, and **45 skills**), works across **Antigravity, Claude Code, Codex, and Cursor**, and replaces prompt-based willpower with **18 fast, zero-dependency Node.js CLI engines**.
+`kstack` is an evolved, script-backed sibling of [Lauren Tan's (`@poteto`) `pstack`](https://github.com/cursor/plugins/tree/main/plugins/pstack) and [`mdsmithaustin/pstack`](https://github.com/mdsmithaustin/pstack). It keeps 100% of the engineering rigor (all **25 playbooks**, **24 principles**, and **45 skills**), works across **Antigravity, Claude Code, Codex, and Cursor**, and replaces prompt-based willpower with **24 fast, zero-dependency Node.js CLI engines**.
 
 > **The short version:** Stop paying an LLM 168,000 tokens of Markdown to *hope* it remembers to run tests, check its own diff, and stay on track. Let deterministic scripts handle the mechanics, and save your model's brainpower for architecture, debugging, and judgment.
 
@@ -36,7 +36,7 @@ Left unsupervised, coding agents have a talent for producing "slop": leaving `co
 | :--- | ---: | ---: | ---: |
 | **Playbooks** | 25 | **25** | 100% parity |
 | **Principles** | 24 | **24** (phase-gated) | 100% parity |
-| **Deterministic CLI engines** | Python CI helpers | **18 Node.js engines** | Zero deps |
+| **Deterministic CLI engines** | Python CI helpers | **24 Node.js engines** | Zero deps |
 | **Total skill/playbook footprint** | ~168,623 tokens | **~12,127 tokens** | **-92.8% (~156k saved)** |
 
 ---
@@ -220,7 +220,7 @@ $ kstack worktree prune --apply
 
 ---
 
-## CLI Reference (All 18 Engines)
+## CLI Reference (All 24 Engines)
 
 Every command supports `--json` for structured machine output.
 
@@ -241,7 +241,13 @@ Every command supports `--json` for structured machine output.
 | Command | What It Does |
 | :--- | :--- |
 | `kstack verify [--max-lines 40] [--timeout-ms N] -- <cmd...>` | Requires exit 0. Recognizes failure output from `tsc`, `pytest` and `python -m pytest`. Saves captured logs to `.kstack/last-verify.log`. Optional timeout kills the direct child and exits 124. Signals use 128 + signal number. `--json` includes `failureKind`, `reason`, `signal` and `errorCode`. |
-| `kstack deslop [--staged\|--base main] [--fix [--dry-run]] [--with-linter] [--secret-scan] [--require-tool name@x.y.z]` | Lints added diff lines for debug logs, type/lint evasions, empty catches, unused imports, TODOs, and comment bloat. |
+| `kstack deslop [--staged\|--base main] [--fix [--dry-run]] [--with-linter] [--with-tier2] [--secret-scan] [--require-tool name@x.y.z]` | Lints added diff lines for debug logs, type/lint evasions, empty catches, unused imports, TODOs, and comment bloat. `--with-linter` runs local `biome`/`oxlint`/`eslint`/`ruff`; `--with-tier2` runs installed `ast-grep`/`knip`/`jscpd`/`osv-scanner`. |
+| `kstack tamper [--staged\|--base main] [--warn]` | Detects deleted/skipped tests, weakened assertions (equality to truthy checks, dropped assertion counts), comment-aware inline suppressions, and added mocks. |
+| `kstack guard-bash "<cmd>" [--stdin] [--warn]` | Flags git hook-bypass commands (`--no-verify`, `commit -n`, `core.hooksPath`). `--stdin` speaks the Claude Code / Codex `PreToolUse` JSON hook contract. |
+| `kstack doc-check [--staged\|--base main] [--secrets] [--no-symbols] [--warn]` | Verifies backticked repo paths, line bounds, code symbols, and deleted-file doc references on added prose. `--secrets` adds zero-dep token, `.env`, and personal home-path scanning. |
+| `kstack diff-cov <lcov.info> [--min 80] [--staged\|--base main] [--require-all] [--warn]` | Validates LCOV and gates executable added-line coverage against `--min`. |
+| `kstack crap [lcov.info] [--max-cc 10] [--max-crap 30] [--staged\|--base main\|--all] [--warn]` | Computes per-function cyclomatic complexity via `oxlint` and CRAP score (`cc² × (1 − cov)³ + cc`) against LCOV on changed functions. |
+| `kstack mutant --file <f> --find <old> --replace <new> [--test a,b] [--cmd "<cmd>"]` | Applies one exact mutation, runs preflight + mutated tests, reports `KILLED`/`SURVIVED`, restores bytes even on `SIGINT`/`SIGTERM`, and recovers dead-PID lock state. |
 | `kstack unslop <file\|--text "..."> [--warn]` | Lints prose for AI buzzwords, hedging filler, sycophancy, and em-dash overuse. |
 | `kstack blast-radius [--base main] [--files a,b]` | Resolves literal relative JS/TS imports. Reports aliases and other language import hints separately as candidates. Use --max-files to change the 800-file scan limit. Partial scans report unknown risk unless already high. |
 | `kstack bench [--runs 5] [--warmup 1] [--save\|--compare] -- <cmd...>` | Runs repeatable benchmarks with min, median, p95, max, stddev, and baseline deltas. |

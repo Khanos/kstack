@@ -14,8 +14,8 @@ Run `kstack route "<goal>"` (read-only). On `clarification-required`, pass `--pl
 
 - **Read-only** (`investigation`, `code-review`, `research`, `alignment`, `multi-phase-plan`, user read-only): No state/log writes (skip `kstack verify`); direct non-mutating checks; cite `file:line`.
 - **Tier 0 (1-file trivial):** Edit + 1 targeted check; skip playbook, state, subagents, E2E.
-- **Tier 1 (Standard):** Playbook via `kstack state step`, targeted behavior tests, `kstack deslop` once before review/ship. Skip `architect`, subagents, E2E unless UI/integration changed.
-- **Tier 2 (Complex/High-risk):** `kstack repo-map`, `architect`/`spec-probes`, `kstack blast-radius`, `kstack deslop`, relevant `kstack verify`, 1 diff review ([delegation.md](references/delegation.md)), `kstack unslop` on PR/docs.
+- **Tier 1 (Standard):** Playbook via `kstack state step`, targeted behavior tests, `kstack deslop` + `kstack tamper` once before review/ship. Skip `architect`, subagents, E2E unless UI/integration changed.
+- **Tier 2 (Complex/High-risk):** `kstack repo-map`, `architect`/`spec-probes`, `kstack blast-radius`, `kstack deslop` + `kstack tamper` + `kstack doc-check`, relevant `kstack verify`, 1 diff review ([delegation.md](references/delegation.md)), `kstack unslop` on PR/docs.
 
 ## 2. Auth, Skips & Triggers
 

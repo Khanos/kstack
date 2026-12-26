@@ -19,6 +19,12 @@ import { runQueueCli } from '../lib/queue.mjs';
 import { runEvalCli } from '../lib/eval.mjs';
 import { runSetupCli } from '../lib/setup.mjs';
 import { runSkillCiCli } from '../lib/skill-ci.mjs';
+import { runTamperCli } from '../lib/tamper.mjs';
+import { runGuardBashCli } from '../lib/guard-bash.mjs';
+import { runDocCheckCli } from '../lib/doc-check.mjs';
+import { runDiffCovCli } from '../lib/diff-cov.mjs';
+import { runMutantCli } from '../lib/mutant.mjs';
+import { runCrapCli } from '../lib/crap.mjs';
 
 const HELP = `kstack — Deterministic-first, token-optimized agent workflows
 
@@ -34,7 +40,13 @@ Core Workflow:
 Verification & Quality Gates:
   verify       [--max-lines 40] [--timeout-ms N] -- <cmd...>                Run command, gate exit code, strip passing noise
   doctor       [--require-tool name@x.y.z] [--json]        Inspect optional tools and versions
-  deslop       [--staged [--secret-scan]] [--base HEAD] [--fix [--dry-run]] [--with-linter] [--require-tool name@x.y.z]  Fix added lines only (staged is read-only)
+  deslop       [--staged [--secret-scan]] [--base HEAD] [--fix [--dry-run]] [--with-linter] [--with-tier2] [--require-tool name@x.y.z]  Fix added lines only (staged is read-only)
+  tamper       [--staged] [--base <rev>] [--warn]          Detect deleted/skipped tests, weakened assertions, suppressions
+  guard-bash   "<cmd>" [--stdin] [--warn]                  Flag git hook-bypass commands (--no-verify, -n, core.hooksPath)
+  doc-check    [--staged] [--base <rev>] [--secrets] [--no-symbols] [--warn]  Check doc paths, line bounds, symbols & native secrets
+  diff-cov     <lcov.info> [--min 80] [--staged] [--base <rev>] [--require-all] [--warn]  Check added-line LCOV coverage
+  crap         [lcov.info] [--max-cc 10] [--max-crap 30] [--staged|--base <rev>|--all] [--warn]  Oxlint complexity & CRAP gate
+  mutant       --file <f> --find <old> --replace <new> [--test a,b] [--cmd "<cmd>"]  Verify tests kill one exact mutation
   unslop       <file|--text "..."> [--warn]                Deterministic prose linter (buzzwords/filler/dashes)
   blast-radius [--base main] [--files a,b]                 Map callers, dependents, and impacted tests
   bench        [--runs 5] [--warmup 1] -- <cmd...>         Repeatable benchmark stats (median/p95/stddev)
@@ -74,6 +86,12 @@ const HANDLERS = {
   eval: runEvalCli,
   setup: runSetupCli,
   'skill-ci': runSkillCiCli,
+  tamper: runTamperCli,
+  'guard-bash': runGuardBashCli,
+  'doc-check': runDocCheckCli,
+  'diff-cov': runDiffCovCli,
+  mutant: runMutantCli,
+  crap: runCrapCli,
 };
 
 if (!cmd || cmd === 'help' || cmd === '--help' || cmd === '-h') {
@@ -89,7 +107,7 @@ if (!Object.hasOwn(HANDLERS, cmd)) {
 }
 
 try {
-  process.exitCode = handler(rest);
+  process.exitCode = await handler(rest);
 } catch (error) {
   if (!(error instanceof UsageError)) throw error;
   console.error(error.message);

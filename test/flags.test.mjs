@@ -35,7 +35,8 @@ test('boolean values are strict and never swallow a goal', () => {
 test('all engines reject unknown flags before executing', (t) => {
   const { cli } = sandbox(t);
   for (const cmd of ['doctor', 'triage', 'route', 'state', 'verify', 'deslop', 'unslop', 'repo-map', 'audit-skills',
-    'worktree', 'blast-radius', 'pr-status', 'bench', 'spec-check', 'queue', 'eval', 'setup', 'skill-ci']) {
+    'worktree', 'blast-radius', 'pr-status', 'bench', 'spec-check', 'queue', 'eval', 'setup', 'skill-ci',
+    'tamper', 'guard-bash', 'doc-check', 'diff-cov', 'mutant', 'crap']) {
     const res = cli(cmd, '--bad-flag');
     assert.equal(res.status, 2, cmd);
     assert.match(res.stderr, /Unknown flag: --bad-flag/, cmd);
