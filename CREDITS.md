@@ -4,6 +4,7 @@
 
 - **Original concept, playbooks, and engineering principles:** Lauren Tan (`@poteto`) — `cursor/plugins/pstack` (MIT License)
 - **Multi-harness port reference:** `mdsmithaustin/pstack`
+- **Deterministic quality gates (`diff`, `tamper`, `guard-bash`, `doc-check`, `diff-cov`, `mutant`, `crap`) & Tier 2 adapters:** Ported and adapted from Sergey Shima — [`smixs/code-quality`](https://github.com/smixs/code-quality) (MIT License)
 
 ## What `kstack` changes
 
