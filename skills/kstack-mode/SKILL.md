@@ -10,7 +10,7 @@ Holds until ended. Offload mechanics to `kstack` CLI; reserve tokens for design,
 
 ## 1. Entry & Tiers
 
-Run `kstack route "<goal>"` (read-only). On `clarification-required`, pass `--playbook <name>` if clear or ask 1 question. Add `--init` only on Tier 1/2 write tasks without active `.kstack/state.json` (never read-only, `pause-safely`, `session-pickup`).
+Run `kstack route "<concise english goal>"` (read-only; add `--files N` if scope is clear). On `clarification-required`, pass `--playbook <name>` if clear or ask 1 question. Add `--init` only on Tier 1/2 write tasks without active `.kstack/state.json` (never read-only, `pause-safely`, `session-pickup`).
 
 - **Read-only** (`investigation`, `code-review`, `research`, `alignment`, `multi-phase-plan`, user read-only): No state/log writes (skip `kstack verify`); direct non-mutating checks; cite `file:line`.
 - **Tier 0 (1-file trivial):** Edit + 1 targeted check; skip playbook, state, subagents, E2E.
@@ -24,6 +24,8 @@ Run `kstack route "<goal>"` (read-only). On `clarification-required`, pass `--pl
 - **Compaction** → Before write/test/spawn/reply: `kstack state show` + `git status` + reread active skill/playbook; rerun unverified checks.
 - **Triggers:** Cross-file fork → `architect`; shared edit → `kstack blast-radius`; 2 failed fixes → `attack-the-premise`; step-away/program-scale → `figure-it-out`/`kstack queue`; reversible work → proceed candidly. Principles: [principles-by-phase.md](references/principles-by-phase.md).
 
-## 3. Reply
+## 3. Live Progress & Reply
 
-Terse, factual, no filler/long dashes. Outcome + evidence (label inferred/unverified). Cite a principle only when it changed a non-obvious choice (`**<principle>.** <choice>`).
+- **Route banner:** Right after `kstack route`, show 1 visible line before working: `kstack | <Tier 0|1|2 or Read-only> | playbook: <name> | path: <fast|read-only|playbook|full> | reason: <why>`.
+- **Step visibility:** Mirror playbook steps into the harness's live checklist/focus UI when available (`update_steps`/`update_focus`, `TodoWrite`) and update on each `kstack state step` transition (or print a 1-line `kstack [N/M] <step>` status if no checklist UI exists).
+- **Final reply:** Terse, factual, no filler/long dashes. Outcome + evidence (label inferred/unverified). Cite a principle only when it changed a non-obvious choice (`**<principle>.** <choice>`).
