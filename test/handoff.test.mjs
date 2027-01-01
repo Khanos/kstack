@@ -81,4 +81,31 @@ test('handoff validates YAML/JSON contract, false-green traps, line bounds, read
   });
   assert.equal(roRes.status, 1);
   assert.ok(JSON.parse(roRes.stdout).errors.some((e) => e.includes('Read-only handoff violated')));
+
+  // --baseline-dirty allows pre-existing dirty files in read-only mode
+  const roBaseline = cli(['handoff', 'check', '--stdin', '--mode', 'read-only', '--baseline-dirty', 'b.js', '--json'], {
+    input: JSON.stringify({
+      status: 'done',
+      mode: 'read-only',
+      files: ['a.js'],
+      verification: { cmd: 'none', exit: 0 },
+      findings: ['See api.example.com:8080 and a.js:1 and a.js:999'],
+      risks: ['none'],
+    }),
+  });
+  assert.equal(roBaseline.status, 1);
+  const baseErrors = JSON.parse(roBaseline.stdout).errors;
+  assert.ok(!baseErrors.some((e) => e.includes('Read-only handoff violated')));
+  assert.ok(!baseErrors.some((e) => e.includes('api.example.com')));
+  assert.ok(baseErrors.some((e) => e.includes('a.js:999')));
+
+  // || : false-green trap rejected
+  assert.equal(validateHandoff({
+    ...parsed,
+    verification: { cmd: 'npm test || :', exit: 0, counts: '0' },
+  }, { cwd }).ok, false);
+
+  // Passing both --stdin and a positional file exits 2
+  const both = cli(['handoff', 'check', 'a.js', '--stdin'], { input: '{}' });
+  assert.equal(both.status, 2);
 });

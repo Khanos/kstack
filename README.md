@@ -244,7 +244,7 @@ Every command supports `--json` for structured machine output.
 | :--- | :--- |
 | `kstack verify [--max-lines 40] [--timeout-ms N] [--no-log] [--no-dedupe] [--quiet] -- <cmd...>` | Runs asynchronously, preserves exit codes, redacts logs, streams progress to `stderr` on TTY, deduplicates repeated failure signatures, and records verification freshness. |
 | `kstack gate [--tier 0\|1\|2] [--base <rev>\|--staged] [--read-only] [--with-linter] [--with-tier2] [--lcov <path>]` | Single-diff quality gate combining `blast-radius`, `deslop`, `tamper`, `doc-check --secrets`, optional `diff-cov`, and optional `oxlint` `crap`. |
-| `kstack handoff check [<file>\|--stdin] [--mode read-only\|write] [--allowed a,b]` | Validates structured worker handoff contracts, exit codes, false-green traps, `file:line` bounds, read-only cleanliness, and slice limits. |
+| `kstack handoff check [<file>\|--stdin] [--mode read-only\|write] [--allowed a,b] [--baseline-dirty a,b]` | Validates structured worker handoff contracts, exit codes, false-green traps, `file:line` bounds, read-only cleanliness, and slice limits. |
 | `kstack deslop [--staged\|--base main] [--fix [--dry-run]] [--with-linter] [--with-tier2] [--secret-scan] [--require-tool name@x.y.z]` | Lints added diff lines for debug logs, type/lint evasions, empty catches, unused imports, TODOs, and comment bloat. `--with-linter` runs local `biome`/`oxlint`/`eslint`/`ruff`; `--with-tier2` runs installed `ast-grep`/`knip`/`jscpd`/`osv-scanner`. |
 | `kstack tamper [--staged\|--base main] [--warn]` | Detects deleted/skipped tests, weakened assertions (equality to truthy checks, dropped assertion counts), comment-aware inline suppressions, and added mocks. |
 | `kstack guard-bash "<cmd>" [--stdin] [--warn]` | Flags git hook-bypass commands (`--no-verify`, `commit -n`, `core.hooksPath`). `--stdin` speaks the Claude Code / Codex `PreToolUse` JSON hook contract. |
@@ -298,7 +298,7 @@ Set prerequisites with `queue add "Wire API" --depends-on Q1,Q2` or replace them
 | `kstack doctor [--require-tool name@x.y.z]` | Inspect optional tools and selected backends. |
 | `kstack eval [cases.json\|--suite all]` | Runs deterministic routing & triage trigger evaluations (26 built-in cases covering all 25 playbooks). |
 | `kstack audit-skills [--compare <upstream-dir>]` | Validates `SKILL.md` frontmatter and measures token counts vs upstream `pstack`. |
-| `kstack skill-ci [--max-tokens 700]` | Full CI check: frontmatter, token budgets, internal markdown links, and trigger evals. |
+| `kstack skill-ci [--max-tokens 700] [--warn-budget]` | Full CI check: frontmatter, token budgets (errors by default), internal markdown links, and all 150 trigger evals. |
 | `kstack setup <status\|install> [--target all] [--apply]` | Inspects and symlinks skills into Antigravity, Claude Code, Codex, and Cursor. |
 
 ---

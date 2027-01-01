@@ -89,3 +89,19 @@ test('gate --read-only never writes .kstack and non-git dir fails closed', (t) =
   assert.equal(bad.ok, false);
   assert.equal(bad.exitCode, 2);
 });
+
+test('gate catches untracked code slop and reports large-diff-file as non-blocking note', (t) => {
+  const { cli, write } = makeRepo(t);
+  write('src/new-dirty.js', 'debugger;\nexport const x = 1;\n');
+  const dirtyRes = cli('gate', '--tier', '1', '--read-only', '--json');
+  assert.equal(dirtyRes.status, 1);
+  assert.ok(JSON.parse(dirtyRes.stdout).findings.some((f) => f.rule === 'debug-log' && f.file === 'src/new-dirty.js'));
+
+  const big = Array.from({ length: 260 }, (_, i) => `export const v${i} = ${i};`).join('\n') + '\n';
+  write('src/new-dirty.js', big);
+  const bigRes = cli('gate', '--tier', '1', '--read-only', '--json');
+  assert.equal(bigRes.status, 0, bigRes.stdout);
+  const parsed = JSON.parse(bigRes.stdout);
+  assert.equal(parsed.ok, true);
+  assert.ok(parsed.notes.some((n) => n.rule === 'large-diff-file'));
+});

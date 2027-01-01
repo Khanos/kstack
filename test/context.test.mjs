@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { tools } from './tool-fixture.mjs';
 import { selectRelevantContext } from '../lib/context.mjs';
@@ -77,4 +78,23 @@ test('context ranks explicit/query matches above alphabetical order, respects re
   writeFileSync(target, 'export function newRenamedSymbol() {}\n');
   const second = selectRelevantContext({ cwd, files: ['src/zz_target_auth.mjs'], maxTokens: 200 });
   assert.ok(second.files[0].symbols.includes('newRenamedSymbol'));
+
+  // Committed repo: query-only ranking (no --files) and subdirectory invocation resolve repo root
+  const env = { ...process.env, HOME: cwd, USERPROFILE: cwd, GIT_CONFIG_NOSYSTEM: '1' };
+  for (const k of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR']) delete env[k];
+  const git = (...args) => execFileSync('git', args, { cwd, env, stdio: 'pipe' });
+  git('init', '-b', 'main');
+  git('config', 'user.name', 'Test');
+  git('config', 'user.email', 'test@example.org');
+  writeFileSync(target, 'export function refreshSessionToken() {}\n');
+  git('add', '.');
+  git('commit', '-m', 'init');
+
+  const queryOnly = selectRelevantContext({ cwd, query: 'refreshSessionToken auth', maxTokens: 120, readOnly: true });
+  assert.equal(queryOnly.files[0].path, 'src/zz_target_auth.mjs');
+
+  const subDir = join(cwd, 'src');
+  write('src/zz_target_auth.mjs', 'export function refreshSessionToken() { return 1; }\n');
+  const fromSub = selectRelevantContext({ cwd: subDir, maxTokens: 120, readOnly: true });
+  assert.equal(fromSub.files[0].path, 'src/zz_target_auth.mjs');
 });

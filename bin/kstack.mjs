@@ -45,8 +45,8 @@ Core Workflow:
 
 Verification & Quality Gates:
   verify       [--max-lines 40] [--timeout-ms N] [--no-log] [--no-dedupe] [--quiet] -- <cmd...>  Run command, gate exit code, dedupe failure signatures
-  gate         [--tier 0|1|2] [--base <rev>|--staged] [--read-only] [--with-linter] [--with-tier2] [--lcov <p>]  Unified single-diff quality gate
-  handoff      check [<file>|--stdin] [--mode read-only|write] [--allowed a,b]  Validate worker handoff evidence & scope
+  gate         [--tier 0|1|2] [--base <rev>|--staged] [--read-only] [--with-linter] [--with-tier2] [--lcov <p>] [--max-added N]  Unified single-diff quality gate
+  handoff      check [<file>|--stdin] [--mode read-only|write] [--allowed a,b] [--baseline-dirty a,b]  Validate worker handoff evidence & scope
   doctor       [--require-tool name@x.y.z] [--json]        Inspect optional tools and versions
   deslop       [--staged [--secret-scan]] [--base HEAD] [--fix [--dry-run]] [--with-linter] [--with-tier2] [--require-tool name@x.y.z]  Fix added lines only (staged is read-only)
   tamper       [--staged] [--base <rev>] [--warn]          Detect deleted/skipped tests, weakened assertions, suppressions
@@ -68,7 +68,7 @@ Git, PRs & Autonomy:
 Skills, Evals & Setup:
   eval         [cases.json | --suite all|<name>]          Score routing and triage by category
   audit-skills [--compare <upstream-dir>]                  Measure skill token footprint vs upstream
-  skill-ci     [--max-tokens 700]                          Validate frontmatter, links, budgets, and triggers
+  skill-ci     [--max-tokens 700] [--warn-budget]            Validate frontmatter, links, budgets, and triggers
   setup        <status|install> [--target all] [--apply]   Install skills across Antigravity/Claude/Codex/Cursor
   help                                                     Show this help
 `;

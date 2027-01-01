@@ -53,6 +53,8 @@ test('typed values enforce ranges and preserve strings', () => {
   }
   assert.equal(parseFlags(['--warmup', '0'], 'bench').flags.warmup, 0);
   assert.equal(parseFlags(['--tier=0'], 'triage').flags.tier, 0);
+  assert.equal(parseFlags(['--warn-budget'], 'skill-ci').flags['warn-budget'], true);
+  assert.throws(() => parseFlags(['--strict-budget'], 'skill-ci'));
   assert.equal(parseFlags(['--files=a,b'], 'blast-radius').flags.files, 'a,b');
   assert.equal(parseFlags(['--text=a=b'], 'unslop').flags.text, 'a=b');
   assert.throws(() => parseFlags(['--base', '--fix'], 'deslop'));
