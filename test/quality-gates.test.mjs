@@ -155,6 +155,54 @@ test('guard-bash flags git hook bypasses and supports CLI + PreToolUse stdin con
   assert.equal(hookRes.status, 0);
   const parsed = JSON.parse(hookRes.stdout);
   assert.match(parsed.hookSpecificOutput.additionalContext, /RED FLAG/);
+
+  // Antigravity camelCase PreToolUse contract
+  const agyFlagged = cli(['guard-bash', '--stdin', '--harness', 'auto'], {
+    input: JSON.stringify({ toolCall: { name: 'run_command', args: { CommandLine: 'git commit --no-verify -m "x"' } } }),
+  });
+  assert.equal(agyFlagged.status, 0);
+  assert.equal(JSON.parse(agyFlagged.stdout).decision, 'ask');
+
+  const agyBlock = cli(['guard-bash', '--stdin', '--block'], {
+    input: JSON.stringify({ toolCall: { name: 'run_command', args: { CommandLine: 'git push --no-verify' } } }),
+  });
+  assert.equal(JSON.parse(agyBlock.stdout).decision, 'deny');
+
+  const agyAllow = cli(['guard-bash', '--stdin'], {
+    input: JSON.stringify({ toolCall: { name: 'run_command', args: { CommandLine: 'git status' } } }),
+  });
+  assert.deepEqual(JSON.parse(agyAllow.stdout), { decision: 'allow' });
+
+  // Cursor beforeShellExecution contract
+  const cursorFlagged = cli(['guard-bash', '--stdin'], {
+    input: JSON.stringify({ hook_event_name: 'beforeShellExecution', command: 'git commit -n -m "x"' }),
+  });
+  assert.equal(JSON.parse(cursorFlagged.stdout).permission, 'ask');
+
+  const cursorClean = cli(['guard-bash', '--stdin'], {
+    input: JSON.stringify({ hook_event_name: 'beforeShellExecution', command: 'npm test' }),
+  });
+  assert.equal(JSON.parse(cursorClean.stdout).permission, 'allow');
+
+  // --block responses for Claude, Cursor, invalid harness, and Antigravity malformed JSON
+  const claudeBlock = cli(['guard-bash', '--stdin', '--block'], {
+    input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'git commit --no-verify' } }),
+  });
+  assert.equal(claudeBlock.status, 0);
+  assert.equal(JSON.parse(claudeBlock.stdout).hookSpecificOutput.permissionDecision, 'deny');
+
+  const cursorBlock = cli(['guard-bash', '--stdin', '--block'], {
+    input: JSON.stringify({ hook_event_name: 'beforeShellExecution', command: 'git commit --no-verify' }),
+  });
+  assert.equal(cursorBlock.status, 0);
+  assert.equal(JSON.parse(cursorBlock.stdout).permission, 'deny');
+
+  const badHarness = cli(['guard-bash', '--stdin', '--harness', 'unknown'], { input: '{}' });
+  assert.equal(badHarness.status, 2);
+
+  const agyBadJson = cli(['guard-bash', '--stdin', '--harness', 'antigravity', '--block'], { input: '{broken' });
+  assert.equal(agyBadJson.status, 0);
+  assert.equal(JSON.parse(agyBadJson.stdout).decision, 'deny');
 });
 
 test('doc-check flags broken doc paths, line bounds, missing symbols, deleted refs, and native secrets', (t) => {

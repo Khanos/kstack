@@ -1,29 +1,39 @@
 ---
 name: kstack-mode
-description: Deterministic-first, token-optimized engineering workflow inspired by poteto's pstack. Use for /kstack-mode, /kstack, or rigorous verified coding tasks.
+description: Deterministic-first, token-optimized workflow for /kstack-mode or rigorous verified coding.
 ---
 
-# kstack mode
+# kstack-mode
 
-Holds until ended. Offload mechanics to `kstack` CLI; reserve tokens for design, root cause, and judgment.
-**Precedence:** User scope/auth > Playbook step > Standing rule. Multi-deliverable tasks run in order; final reply closes the task.
+Offload mechanics to `kstack` CLI; reserve tokens for design, root cause, and judgment.
+**Precedence:** User scope/auth > Playbook step > Standing rules.
+- **Endpoints:** `evidence | local commits | pushed branch | PR | merge` (default `evidence`; `kstack state note` if non-default on write tasks).
+- **Auth:** Planning/review never authorizes edits. Force-push, delete, deploy, publish, and merge require explicit user authorization. Never commit `.env`/secrets.
 
-## 1. Entry & Tiers
+## 1. Entry & Paths
 
-Run `kstack route "<goal>"` (read-only). On `clarification-required`, pass `--playbook <name>` if clear or ask 1 question. Add `--init` only on Tier 1/2 write tasks without active `.kstack/state.json` (never read-only, `pause-safely`, `session-pickup`).
+Run `kstack route "<concise goal>"` (`--files N` if known).
+- On `clarification-required`, pass `--playbook <name>` or ask 1 question and stop.
+- Add `--init` **only** on Tier 1/2 write tasks without `.kstack/state.json` (never read-only, `pause-safely`, `session-pickup`).
+- Emit 1 line first: `kstack | <Tier 0|1|2|Read-only> | playbook: <name> | path: <fast|read-only|playbook|full> | reason: <why>`
 
-- **Read-only** (`investigation`, `code-review`, `research`, `alignment`, `multi-phase-plan`, user read-only): No state/log writes (skip `kstack verify`); direct non-mutating checks; cite `file:line`.
-- **Tier 0 (1-file trivial):** Edit + 1 targeted check; skip playbook, state, subagents, E2E.
-- **Tier 1 (Standard):** Playbook via `kstack state step`, targeted behavior tests, `kstack deslop` + `kstack tamper` once before review/ship. Skip `architect`, subagents, E2E unless UI/integration changed.
-- **Tier 2 (Complex/High-risk):** `kstack repo-map`, `architect`/`spec-probes`, `kstack blast-radius`, `kstack deslop` + `kstack tamper` + `kstack doc-check`, relevant `kstack verify`, 1 diff review ([delegation.md](references/delegation.md)), `kstack unslop` on PR/docs.
+- **Read-only** (`investigation`, `code-review`, `research`, `alignment`, `multi-phase-plan`, user read-only): Zero file/`.kstack/` writes. Use `context --read-only`, `gate --read-only`, `verify --no-log`. Cite `file:line`.
+- **Tier 0 (1-file trivial):** Skip playbook, state, subagents. Minimal edit + 1 check (`verify --no-log`).
+- **Tier 1 (Standard):** Track playbook via `state step`. Behavior tests (`verify`) + `gate --tier 1` once.
+- **Tier 2 (High-risk):** `context`, `architect`/`spec-probes`, disjoint slices ([delegation.md](references/delegation.md)), `verify` + `gate --tier 2`, 1 independent review ([role-reviewer.md](references/role-reviewer.md)), `unslop` on PR/docs.
 
-## 2. Auth, Skips & Triggers
+## 2. Checks, Stop & Recovery
 
-- **Endpoints:** `evidence | local commits | pushed branch | PR | merge` (`kstack state note` if non-default). Planning/review never authorizes edits; force-push, delete, deploy, publish, merge need explicit authorization; never commit `.env`/secrets.
-- **Skips:** Allowed only when step permits, user declines, past endpoint, or missing prereq → `kstack state step <n> skipped --evidence "<reason>"` (waives only that action).
-- **Compaction** → Before write/test/spawn/reply: `kstack state show` + `git status` + reread active skill/playbook; rerun unverified checks.
-- **Triggers:** Cross-file fork → `architect`; shared edit → `kstack blast-radius`; 2 failed fixes → `attack-the-premise`; step-away/program-scale → `figure-it-out`/`kstack queue`; reversible work → proceed candidly. Principles: [principles-by-phase.md](references/principles-by-phase.md).
+- Mirror transitions in harness checklist UI (`update_steps`/`TodoWrite`) when available.
+- Proof requires `kstack state freshness` = `fresh` (re-run `verify` after post-test edits, including `deslop --fix`). Partial/`unknown` evidence never passes.
+- Allowed skip: `kstack state step <n> skipped --evidence "<reason>"`.
+- **2 failed fixes on same premise:** Stop; run `attack-the-premise` before a 3rd patch.
+- **Compaction:** Run `kstack state show --context`, reread active playbook, rerun unverified checks.
+- **Principles:** [principles-by-phase.md](references/principles-by-phase.md).
 
 ## 3. Reply
 
-Terse, factual, no filler/long dashes. Outcome + evidence (label inferred/unverified). Cite a principle only when it changed a non-obvious choice (`**<principle>.** <choice>`).
+Terse, factual, zero filler/em-dashes:
+1. **Outcome** — change or decision.
+2. **Verification** — command, exit code, counts, freshness (label inferred/unverified).
+3. **Risks / Next** — `none` or blockers (cite principle only when it changed a choice: `**<principle>.** <choice>`).

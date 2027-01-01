@@ -25,6 +25,10 @@ import { runDocCheckCli } from '../lib/doc-check.mjs';
 import { runDiffCovCli } from '../lib/diff-cov.mjs';
 import { runMutantCli } from '../lib/mutant.mjs';
 import { runCrapCli } from '../lib/crap.mjs';
+import { runProgressCli } from '../lib/events.mjs';
+import { runGateCli } from '../lib/gate.mjs';
+import { runHandoffCli } from '../lib/handoff.mjs';
+import { runContextCli } from '../lib/context.mjs';
 
 const HELP = `kstack — Deterministic-first, token-optimized agent workflows
 
@@ -34,11 +38,15 @@ Usage:
 Core Workflow:
   triage       "<goal>" [--files N] [--tier 0|1|2]         Classify into Tier 0/1/2 fast path
   route        "<goal>" [--playbook name] [--init]         Match 1 of 25 playbooks + intake principles
-  state        <show|init|step|note|pause|reset>           Manage .kstack/state.json checklist & pause card
+  state        <show|init|step|note|pause|freshness|reset> Manage .kstack/state.json checklist, freshness & pause card
+  progress     [--tail N]                                  Show active live/orphaned workers & recent event log
   repo-map     [--max-files 50] [--symbols]                Compact ~300-500 token structural repo snapshot
+  context      [--base <rev>] [--files a,b] [--query "..."] [--max-tokens 800] [--read-only]  Ranked relevant context snapshot
 
 Verification & Quality Gates:
-  verify       [--max-lines 40] [--timeout-ms N] -- <cmd...>                Run command, gate exit code, strip passing noise
+  verify       [--max-lines 40] [--timeout-ms N] [--no-log] [--no-dedupe] [--quiet] -- <cmd...>  Run command, gate exit code, dedupe failure signatures
+  gate         [--tier 0|1|2] [--base <rev>|--staged] [--read-only] [--with-linter] [--with-tier2] [--lcov <p>] [--max-added N]  Unified single-diff quality gate
+  handoff      check [<file>|--stdin] [--mode read-only|write] [--allowed a,b] [--baseline-dirty a,b]  Validate worker handoff evidence & scope
   doctor       [--require-tool name@x.y.z] [--json]        Inspect optional tools and versions
   deslop       [--staged [--secret-scan]] [--base HEAD] [--fix [--dry-run]] [--with-linter] [--with-tier2] [--require-tool name@x.y.z]  Fix added lines only (staged is read-only)
   tamper       [--staged] [--base <rev>] [--warn]          Detect deleted/skipped tests, weakened assertions, suppressions
@@ -60,7 +68,7 @@ Git, PRs & Autonomy:
 Skills, Evals & Setup:
   eval         [cases.json | --suite all|<name>]          Score routing and triage by category
   audit-skills [--compare <upstream-dir>]                  Measure skill token footprint vs upstream
-  skill-ci     [--max-tokens 700]                          Validate frontmatter, links, budgets, and triggers
+  skill-ci     [--max-tokens 700] [--warn-budget]            Validate frontmatter, links, budgets, and triggers
   setup        <status|install> [--target all] [--apply]   Install skills across Antigravity/Claude/Codex/Cursor
   help                                                     Show this help
 `;
@@ -92,6 +100,10 @@ const HANDLERS = {
   'diff-cov': runDiffCovCli,
   mutant: runMutantCli,
   crap: runCrapCli,
+  progress: runProgressCli,
+  gate: runGateCli,
+  handoff: runHandoffCli,
+  context: runContextCli,
 };
 
 if (!cmd || cmd === 'help' || cmd === '--help' || cmd === '-h') {

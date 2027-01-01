@@ -5,6 +5,7 @@ import { promisify } from 'node:util';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { getKstackRoot } from '../lib/cli-utils.mjs';
+import { emitEvent, readActiveWorkers, readEvents, writeActiveHeartbeat } from '../lib/events.mjs';
 import { readQueue, getQueuePath } from '../lib/queue.mjs';
 import { readState } from '../lib/state.mjs';
 import { tools } from './tool-fixture.mjs';
@@ -68,4 +69,29 @@ test('interruption leaves last committed JSON intact and a dead writer can be re
   assert.equal(readQueue(cwd).items[0].title, 'kept');
   assert.equal(cli('queue', 'add', 'recovered').status, 0);
   assert.equal(readQueue(cwd).items.length, 2);
+});
+
+test('events rotate cleanly, active workers distinguish live vs orphaned, and state step clears paused', (t) => {
+  const { cwd, cli } = tools(t);
+  for (let i = 0; i < 520; i++) {
+    emitEvent(cwd, { runId: 'run_rot', action: 'verify', status: 'PASSED', evidence: `ok ${i}` });
+  }
+  const rotated = readEvents(cwd, { limit: 600 });
+  assert.equal(rotated.length, 269, `expected 269 retained events after rotation, got ${rotated.length}`);
+
+  writeActiveHeartbeat(cwd, 'live-worker', { pid: process.pid, action: 'verify', startedAt: new Date().toISOString() });
+  writeActiveHeartbeat(cwd, 'dead-worker', { pid: 999999, action: 'verify', startedAt: new Date().toISOString() });
+  const workers = readActiveWorkers(cwd);
+  assert.equal(workers.find((w) => w.workerId === 'live-worker')?.state, 'LIVE');
+  assert.equal(workers.find((w) => w.workerId === 'dead-worker')?.state, 'ORPHANED');
+
+  assert.equal(cli('state', 'init', '--playbook', 'bug-fix', '--goal', 'Pause resume test').status, 0);
+  assert.equal(cli('state', 'pause', '--reason', 'EOD', '--next', 'step 2').status, 0);
+  assert.ok(readState(cwd).paused);
+  assert.equal(cli('state', 'step', '2', 'in_progress').status, 0);
+  assert.equal(readState(cwd).paused, undefined);
+
+  const prog = cli('progress', '--tail', '5', '--json');
+  assert.equal(prog.status, 0);
+  assert.equal(JSON.parse(prog.stdout).active.length, 2);
 });

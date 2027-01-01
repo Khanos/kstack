@@ -36,7 +36,7 @@ test('all engines reject unknown flags before executing', (t) => {
   const { cli } = sandbox(t);
   for (const cmd of ['doctor', 'triage', 'route', 'state', 'verify', 'deslop', 'unslop', 'repo-map', 'audit-skills',
     'worktree', 'blast-radius', 'pr-status', 'bench', 'spec-check', 'queue', 'eval', 'setup', 'skill-ci',
-    'tamper', 'guard-bash', 'doc-check', 'diff-cov', 'mutant', 'crap']) {
+    'tamper', 'guard-bash', 'doc-check', 'diff-cov', 'mutant', 'crap', 'progress', 'gate', 'handoff', 'context']) {
     const res = cli(cmd, '--bad-flag');
     assert.equal(res.status, 2, cmd);
     assert.match(res.stderr, /Unknown flag: --bad-flag/, cmd);
@@ -53,6 +53,8 @@ test('typed values enforce ranges and preserve strings', () => {
   }
   assert.equal(parseFlags(['--warmup', '0'], 'bench').flags.warmup, 0);
   assert.equal(parseFlags(['--tier=0'], 'triage').flags.tier, 0);
+  assert.equal(parseFlags(['--warn-budget'], 'skill-ci').flags['warn-budget'], true);
+  assert.throws(() => parseFlags(['--strict-budget'], 'skill-ci'));
   assert.equal(parseFlags(['--files=a,b'], 'blast-radius').flags.files, 'a,b');
   assert.equal(parseFlags(['--text=a=b'], 'unslop').flags.text, 'a=b');
   assert.throws(() => parseFlags(['--base', '--fix'], 'deslop'));

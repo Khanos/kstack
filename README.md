@@ -5,9 +5,9 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Node.js-%3E%3D20-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js >= 20" />
   <img src="https://img.shields.io/badge/Dependencies-0-14b8a6?style=flat-square" alt="Zero Dependencies" />
-  <img src="https://img.shields.io/badge/CLI_Engines-24-f59e0b?style=flat-square" alt="24 CLI Engines" />
+  <img src="https://img.shields.io/badge/CLI_Engines-28-f59e0b?style=flat-square" alt="28 CLI Engines" />
   <img src="https://img.shields.io/badge/Playbooks-25%2F25-6366f1?style=flat-square" alt="25 Playbooks" />
-  <img src="https://img.shields.io/badge/Token_Savings-92.8%25-10b981?style=flat-square" alt="92.8% Token Savings" />
+  <img src="https://img.shields.io/badge/Token_Savings-91.8%25-10b981?style=flat-square" alt="91.8% Token Savings" />
   <img src="https://img.shields.io/badge/License-MIT-94a3b8?style=flat-square" alt="MIT License" />
 </p>
 
@@ -15,7 +15,7 @@
 
 **Deterministic-first, token-thrifty engineering workflows for AI coding agents.**
 
-`kstack` is an evolved, script-backed sibling of [Lauren Tan's (`@poteto`) `pstack`](https://github.com/cursor/plugins/tree/main/plugins/pstack) and [`mdsmithaustin/pstack`](https://github.com/mdsmithaustin/pstack). It keeps 100% of the engineering rigor (all **25 playbooks**, **24 principles**, and **45 skills**), works across **Antigravity, Claude Code, Codex, and Cursor**, and replaces prompt-based willpower with **24 fast, zero-dependency Node.js CLI engines**.
+`kstack` is an evolved, script-backed sibling of [Lauren Tan's (`@poteto`) `pstack`](https://github.com/cursor/plugins/tree/main/plugins/pstack) and [`mdsmithaustin/pstack`](https://github.com/mdsmithaustin/pstack). It keeps 100% of the engineering rigor (all **25 playbooks**, **24 principles**, and **45 skills**), works across **Antigravity, Claude Code, Codex, and Cursor**, and replaces prompt-based willpower with **28 fast, zero-dependency Node.js CLI engines**.
 
 > **The short version:** Stop paying an LLM 168,000 tokens of Markdown to *hope* it remembers to run tests, check its own diff, and stay on track. Let deterministic scripts handle the mechanics, and save your model's brainpower for architecture, debugging, and judgment.
 
@@ -30,14 +30,14 @@ Left unsupervised, coding agents have a talent for producing "slop": leaving `co
 1. **Scripts over willpower:** Routing, state checkpoints, test output filtering, diff slop linting, prose linting, blast-radius scanning, benchmarking, worktree cleanup, and PR status checks all run locally in milliseconds.
 2. **Complexity Triage Gate (`Tier 0 / 1 / 2`):** A 1-line typo fix skips the playbook ceremony completely. A risky auth refactor gets the full engineering treatment.
 3. **Phase-gated principles:** All 24 engineering principles are preserved, but only the ones for your *active phase* (Intake, Design, Build, Verify, Ship) load into context.
-4. **Tiny footprint, huge savings:** Full parity with upstream `pstack` in **92.8% fewer tokens**.
+4. **Tiny footprint, huge savings:** Full parity with upstream `pstack` in **91.8% fewer tokens**.
 
 | Metric | Upstream `pstack` | `kstack` | Delta |
 | :--- | ---: | ---: | ---: |
 | **Playbooks** | 25 | **25** | 100% parity |
 | **Principles** | 24 | **24** (phase-gated) | 100% parity |
-| **Deterministic CLI engines** | Python CI helpers | **24 Node.js engines** | Zero deps |
-| **Total skill/playbook footprint** | ~168,623 tokens | **~12,127 tokens** | **-92.8% (~156k saved)** |
+| **Deterministic CLI engines** | Python CI helpers | **28 Node.js engines** | Zero deps |
+| **Total skill/playbook footprint** | ~168,623 tokens | **~13,833 tokens** | **-91.8% (~155k saved)** |
 
 ---
 
@@ -220,7 +220,7 @@ $ kstack worktree prune --apply
 
 ---
 
-## CLI Reference (All 24 Engines)
+## CLI Reference (All 28 Engines)
 
 Every command supports `--json` for structured machine output.
 
@@ -234,13 +234,17 @@ Every command supports `--json` for structured machine output.
 | :--- | :--- |
 | `kstack triage "<goal>" [--files N] [--tier 0\|1\|2]` | Classifies a task into Tier 0 (fast path), Tier 1 (standard), or Tier 2 (full rigor). |
 | `kstack route "<goal>" [--playbook name] [--init]` | Matches 1 of 25 playbooks, parses steps, and optionally writes `.kstack/state.json`. |
-| `kstack state <show\|init\|step\|note\|pause\|reset>` | Manages playbook progress, decisions, and pause cards in `.kstack/state.json`. |
+| `kstack state <show\|init\|step\|note\|pause\|freshness\|reset>` | Manages playbook progress, freshness checks, active workers (`--live`), compact context (`--context`), decisions, and pause cards in `.kstack/state.json`. |
+| `kstack progress [--tail N]` | Shows active live/orphaned workers and recent redacted events from `.kstack/events.jsonl`. |
 | `kstack repo-map [--max-files 50] [--symbols]` | Reports Git state, stack, scripts and files. The `scan` field flags incomplete traversal, unreadable paths and symbol truncation after eight matches per file. |
+| `kstack context [--base <rev>] [--files a,b] [--query "..."] [--max-tokens 800] [--read-only]` | Ranks diff files, blast-radius dependents, impacted tests, and query symbol matches strictly within a token budget. |
 
 ### Verification & Quality Gates
 | Command | What It Does |
 | :--- | :--- |
-| `kstack verify [--max-lines 40] [--timeout-ms N] -- <cmd...>` | Requires exit 0. Recognizes failure output from `tsc`, `pytest` and `python -m pytest`. Saves captured logs to `.kstack/last-verify.log`. Optional timeout kills the direct child and exits 124. Signals use 128 + signal number. `--json` includes `failureKind`, `reason`, `signal` and `errorCode`. |
+| `kstack verify [--max-lines 40] [--timeout-ms N] [--no-log] [--no-dedupe] [--quiet] -- <cmd...>` | Runs asynchronously, preserves exit codes, redacts logs, streams progress to `stderr` on TTY, deduplicates repeated failure signatures, and records verification freshness. |
+| `kstack gate [--tier 0\|1\|2] [--base <rev>\|--staged] [--read-only] [--with-linter] [--with-tier2] [--lcov <path>]` | Single-diff quality gate combining `blast-radius`, `deslop`, `tamper`, `doc-check --secrets`, optional `diff-cov`, and optional `oxlint` `crap`. |
+| `kstack handoff check [<file>\|--stdin] [--mode read-only\|write] [--allowed a,b] [--baseline-dirty a,b]` | Validates structured worker handoff contracts, exit codes, false-green traps, `file:line` bounds, read-only cleanliness, and slice limits. |
 | `kstack deslop [--staged\|--base main] [--fix [--dry-run]] [--with-linter] [--with-tier2] [--secret-scan] [--require-tool name@x.y.z]` | Lints added diff lines for debug logs, type/lint evasions, empty catches, unused imports, TODOs, and comment bloat. `--with-linter` runs local `biome`/`oxlint`/`eslint`/`ruff`; `--with-tier2` runs installed `ast-grep`/`knip`/`jscpd`/`osv-scanner`. |
 | `kstack tamper [--staged\|--base main] [--warn]` | Detects deleted/skipped tests, weakened assertions (equality to truthy checks, dropped assertion counts), comment-aware inline suppressions, and added mocks. |
 | `kstack guard-bash "<cmd>" [--stdin] [--warn]` | Flags git hook-bypass commands (`--no-verify`, `commit -n`, `core.hooksPath`). `--stdin` speaks the Claude Code / Codex `PreToolUse` JSON hook contract. |
@@ -294,7 +298,7 @@ Set prerequisites with `queue add "Wire API" --depends-on Q1,Q2` or replace them
 | `kstack doctor [--require-tool name@x.y.z]` | Inspect optional tools and selected backends. |
 | `kstack eval [cases.json\|--suite all]` | Runs deterministic routing & triage trigger evaluations (26 built-in cases covering all 25 playbooks). |
 | `kstack audit-skills [--compare <upstream-dir>]` | Validates `SKILL.md` frontmatter and measures token counts vs upstream `pstack`. |
-| `kstack skill-ci [--max-tokens 700]` | Full CI check: frontmatter, token budgets, internal markdown links, and trigger evals. |
+| `kstack skill-ci [--max-tokens 700] [--warn-budget]` | Full CI check: frontmatter, token budgets (errors by default), internal markdown links, and all 150 trigger evals. |
 | `kstack setup <status\|install> [--target all] [--apply]` | Inspects and symlinks skills into Antigravity, Claude Code, Codex, and Cursor. |
 
 ---
