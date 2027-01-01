@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tools } from './tool-fixture.mjs';
+import { selectRelevantContext } from '../lib/context.mjs';
 import { analyzeProse } from '../lib/unslop.mjs';
 import { buildRepoMap, formatRepoMap } from '../lib/repo-map.mjs';
 import { filterVerifyOutput } from '../lib/verify.mjs';
@@ -48,4 +49,32 @@ test('replay retains compiler locations, failed pytest identifiers and assertion
     for (const key of expected) assert.ok(filtered.includes(key));
     assert.doesNotMatch(filtered, /PASSED|lib.dom/);
   }
+});
+
+test('context ranks explicit/query matches above alphabetical order, respects read-only, and invalidates cache', (t) => {
+  const { cwd, write } = tools(t);
+  mkdirSync(join(cwd, 'src'), { recursive: true });
+  for (let i = 0; i < 65; i++) {
+    write(`src/alpha_${String(i).padStart(2, '0')}.mjs`, `export function helper${i}() {}\n`);
+  }
+  write('src/zz_target_auth.mjs', 'export function refreshSessionToken() {}\n');
+  write('src/zz_caller.mjs', "import { refreshSessionToken } from './zz_target_auth.mjs';\nexport const c = refreshSessionToken;\n");
+
+  const ro = selectRelevantContext({ cwd, files: ['src/zz_target_auth.mjs'], query: 'refreshSessionToken auth', maxTokens: 120, readOnly: true });
+  assert.equal(ro.files[0].path, 'src/zz_target_auth.mjs');
+  assert.ok(ro.estimatedTokens <= 120);
+  assert.ok(ro.omittedCount > 0);
+  assert.equal(existsSync(join(cwd, '.kstack', 'cache', 'symbols.json')), false);
+
+  mkdirSync(join(cwd, '.kstack'), { recursive: true });
+  const first = selectRelevantContext({ cwd, files: ['src/zz_target_auth.mjs'], maxTokens: 200 });
+  assert.equal(first.files[0].path, 'src/zz_target_auth.mjs');
+  assert.ok(first.files.some((f) => f.path === 'src/zz_caller.mjs'));
+  assert.equal(existsSync(join(cwd, '.kstack', 'cache', 'symbols.json')), true);
+
+  // Update file and ensure cache invalidates for that file
+  const target = join(cwd, 'src/zz_target_auth.mjs');
+  writeFileSync(target, 'export function newRenamedSymbol() {}\n');
+  const second = selectRelevantContext({ cwd, files: ['src/zz_target_auth.mjs'], maxTokens: 200 });
+  assert.ok(second.files[0].symbols.includes('newRenamedSymbol'));
 });
